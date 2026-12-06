@@ -41,3 +41,8 @@
 - A separate offline Windows updater validates its bundled release, asks for the original Launch.exe folder, stages the version swap, and keeps the previous version as a backup.
 - TIDAL is a base feature. Its new read-only catalog search uses official V2 OAuth client credentials. Live TIDAL access depends on a configured developer app and was not tested with real credentials.
 - The Add-ons page independently enables bundled Internet Radio. Managed Windows MPD supports an adjustable 2–32 MiB in-memory decoded audio buffer.
+
+## 0.5.0
+
+- Windows ships as a portable ZIP and a per-user standalone installer. Each installed copy records its location and version in the registry.
+- The same standalone executable handles updates. It lists registered copies and accepts a portable copy's `Launch.exe`. Updating keeps a backup beside the selected folder.

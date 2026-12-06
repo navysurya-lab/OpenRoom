@@ -1,4 +1,4 @@
-"""Apply a bundled OpenRoom Windows update to a user-selected installation."""
+"""Install or update a Windows OpenRoom release from a verified payload."""
 import ctypes
 from ctypes import wintypes
 import hashlib
@@ -8,7 +8,8 @@ import shutil
 import stat
 import tempfile
 from uuid import uuid4
-from zipfile import ZipFile
+import sys
+from zipfile import BadZipFile, ZipFile
 
 PAYLOAD_SHA256 = ""
 REQUIRED = {"Launch.exe", "Kill.exe", "VERSION", "windows-desktop.pyc", "WebView2Loader.dll",
@@ -27,7 +28,7 @@ def ensure_install(root):
         raise ValueError("Choose the OpenRoom folder that contains Launch.exe and VERSION.")
 
 
-def stage_update(package, root, staging):
+def extract_release(package, staging, current_version=None):
     with package.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != PAYLOAD_SHA256:
             raise ValueError("The bundled update did not pass its checksum.")
@@ -54,7 +55,7 @@ def stage_update(package, root, staging):
         if len(prefixes) != 1 or not {name.casefold() for name in REQUIRED} <= validated.keys():
             raise ValueError("The update archive is incomplete.")
         incoming = version(zipfile.read(validated["version"][1]).decode())
-        if incoming <= version((root / "VERSION").read_text(encoding="utf-8")):
+        if current_version is not None and incoming <= version(current_version):
             raise ValueError("The selected installation is already at this version or newer.")
         for relative, entry in validated.values():
             target = staging.joinpath(*relative.parts)
@@ -64,6 +65,10 @@ def stage_update(package, root, staging):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with zipfile.open(entry) as source, target.open("xb") as destination:
                     shutil.copyfileobj(source, destination)
+
+
+def stage_update(package, root, staging):
+    extract_release(package, staging, (root / "VERSION").read_text(encoding="utf-8"))
     managed = {path.name.casefold() for path in staging.iterdir()}
     for path in root.iterdir():
         if path.name.casefold() in managed:
@@ -76,7 +81,26 @@ def stage_update(package, root, staging):
             shutil.copy2(path, staging / path.name)
 
 
-def apply_update(root, package, ready):
+def publish(staging, root, backup, register):
+    if backup is not None:
+        root.rename(backup)
+    published = False
+    try:
+        staging.rename(root)
+        published = True
+        register(root)
+    except OSError as error:
+        try:
+            if published:
+                root.rename(staging)
+            if backup is not None:
+                backup.rename(root)
+        except OSError as rollback_error:
+            raise RuntimeError(f"Automatic rollback failed. Check {root} and its backup at {backup}.") from rollback_error
+        raise error
+
+
+def apply_update(root, package, ready, register=lambda root: None):
     ensure_install(root)
     backup = root.with_name(root.name + ".backup-" + uuid4().hex[:10])
     with tempfile.TemporaryDirectory(prefix=".openroom-update-", dir=root.parent) as temporary:
@@ -84,50 +108,61 @@ def apply_update(root, package, ready):
         staging.mkdir()
         stage_update(package, root, staging)
         ready()
-        root.rename(backup)
-        try:
-            staging.rename(root)
-        except OSError as error:
-            try:
-                backup.rename(root)
-            except OSError:
-                raise RuntimeError(f"Restore the previous installation by renaming {backup} back to {root}.") from error
-            raise
+        publish(staging, root, backup, register)
     return backup
 
 
-class BrowseInfo(ctypes.Structure):
-    _fields_ = [("owner", wintypes.HWND), ("root", ctypes.c_void_p), ("name", wintypes.LPWSTR),
-                ("title", wintypes.LPCWSTR), ("flags", wintypes.UINT), ("callback", ctypes.c_void_p),
-                ("parameter", wintypes.LPARAM), ("image", ctypes.c_int)]
+def install_release(root, package, register):
+    if root == root.parent or root.is_symlink() or root.is_junction():
+        raise ValueError("Choose a dedicated OpenRoom folder.")
+    if root.exists():
+        if not root.is_dir() or any(root.iterdir()):
+            raise ValueError("Choose a new or empty folder. To upgrade an existing copy, use OpenRoom Update.")
+    root.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".openroom-install-", dir=root.parent) as temporary:
+        staging = Path(temporary) / "new"
+        staging.mkdir()
+        extract_release(package, staging)
+        backup = None
+        if root.exists():
+            if not root.is_dir() or root.is_symlink() or root.is_junction() or any(root.iterdir()):
+                raise ValueError("The selected folder is no longer empty.")
+            backup = Path(temporary) / "previous-empty-folder"
+        publish(staging, root, backup, register)
 
 
-def pick_installation():
-    shell = ctypes.WinDLL("shell32")
-    ole = ctypes.WinDLL("ole32")
-    ole.CoInitializeEx.argtypes = (ctypes.c_void_p, wintypes.DWORD)
-    ole.CoInitializeEx.restype = ctypes.c_long
-    ole.CoTaskMemFree.argtypes = (ctypes.c_void_p,)
-    shell.SHBrowseForFolderW.argtypes = (ctypes.POINTER(BrowseInfo),)
-    shell.SHBrowseForFolderW.restype = ctypes.c_void_p
-    shell.SHGetPathFromIDListW.argtypes = (ctypes.c_void_p, wintypes.LPWSTR)
-    shell.SHGetPathFromIDListW.restype = wintypes.BOOL
-    if ole.CoInitializeEx(None, 2) < 0:
-        raise RuntimeError("Windows could not open the folder picker.")
+REGISTRY = r"Software\OpenRoom\Installations"
+
+
+def registry_entry(root, create=False):
+    import winreg
+
+    target = str(root.resolve())
+    identifier = hashlib.sha256(os.path.normcase(target).encode("utf-8")).hexdigest()
+    entry = REGISTRY + "\\" + identifier
+    view = winreg.KEY_WOW64_64KEY
     try:
-        info = BrowseInfo(title="Select the original OpenRoom folder containing Launch.exe", flags=0x41)
-        selected = shell.SHBrowseForFolderW(ctypes.byref(info))
-        if not selected:
-            return None
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, entry, 0, winreg.KEY_SET_VALUE | view)
+    except FileNotFoundError:
+        if not create:
+            return
         try:
-            path = ctypes.create_unicode_buffer(260)
-            if not shell.SHGetPathFromIDListW(selected, path):
-                raise ValueError("The selected folder is not accessible.")
-            return Path(path.value)
-        finally:
-            ole.CoTaskMemFree(selected)
-    finally:
-        ole.CoUninitialize()
+            with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, entry, 0, winreg.KEY_SET_VALUE | view) as key:
+                winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, release_version(root))
+                winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, target)
+        except OSError:
+            try:
+                winreg.DeleteKeyEx(winreg.HKEY_CURRENT_USER, entry, view)
+            except OSError:
+                pass
+            raise
+    else:
+        with key:
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, release_version(root))
+
+
+def release_version(root):
+    return (root / "VERSION").read_text(encoding="utf-8").strip()
 
 
 def require_closed():
@@ -145,23 +180,41 @@ def require_closed():
 def main():
     user32 = ctypes.WinDLL("user32")
     user32.MessageBoxW.argtypes = (wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+    kernel.CreateMutexW.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    mutex = kernel.CreateMutexW(None, False, r"Local\OpenRoom.Setup.v1")
+    lock_error = ctypes.get_last_error()
+    operation, destination, executable = sys.argv[1:]
+    title = "OpenRoom Setup" if operation == "install" else "OpenRoom Update"
     try:
-        root = pick_installation()
-        if root is None:
-            return
-        ensure_install(root)
-        if user32.MessageBoxW(None, f"Update this installation?\n\n{root}", "OpenRoom Update", 0x124) != 6:
-            return
-        require_closed()
-        package = Path(__file__).resolve().parent / "OpenRoom-update.zip"
-        if package.is_relative_to(root):
-            raise ValueError("Extract the updater to a separate folder outside the OpenRoom installation.")
-        backup = apply_update(root, package, require_closed)
-        user32.MessageBoxW(None, f"Update installed. Start Launch.exe in the original folder.\n\nBackup: {backup}",
-                           "OpenRoom Update", 0x40)
-    except (OSError, ValueError, RuntimeError) as error:
-        user32.MessageBoxW(None, str(error), "OpenRoom update could not finish", 0x10)
+        if not mutex or lock_error == 183:
+            raise RuntimeError("Finish the other OpenRoom setup or update first.")
+        root = Path(destination).absolute()
+        if root.is_symlink() or root.is_junction():
+            raise ValueError("Choose the actual OpenRoom folder.")
+        root = root.resolve()
+        package = Path(__file__).resolve().parent / "OpenRoom-payload.zip"
+        if operation == "install":
+            install_release(root, package, lambda path: registry_entry(path, create=True))
+            message = f"OpenRoom was installed. Start Launch.exe in:\n\n{root}"
+        else:
+            ensure_install(root)
+            if Path(executable).resolve().is_relative_to(root):
+                raise ValueError("Move the updater outside the OpenRoom folder before running it.")
+            require_closed()
+            backup = apply_update(root, package, require_closed, registry_entry)
+            message = f"Update installed. Start Launch.exe in the original folder.\n\nBackup: {backup}"
+        user32.MessageBoxW(None, message, title, 0x40)
+        return 0
+    except (OSError, ValueError, RuntimeError, BadZipFile) as error:
+        user32.MessageBoxW(None, str(error), title, 0x10)
+        return 1
+    finally:
+        if mutex:
+            kernel.CloseHandle(mutex)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

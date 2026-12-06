@@ -96,3 +96,35 @@ def test_updater_rejects_archive_traversal(updater, tmp_path):
         updater.apply_update(install, package, lambda: None)
     assert (install / "Launch.exe").exists()
     assert not (tmp_path / "outside.txt").exists()
+
+
+def test_registry_failure_rolls_back_install_and_update(updater, tmp_path):
+    package = tmp_path / "payload.zip"
+    with ZipFile(package, "w") as archive:
+        for item in updater.REQUIRED:
+            archive.writestr("OpenRoom/" + item, "0.5.0" if item == "VERSION" else "updated")
+    updater.PAYLOAD_SHA256 = hashlib.sha256(package.read_bytes()).hexdigest()
+    root = tmp_path / "OpenRoom"
+
+    def registry_failure(root):
+        assert (root / "VERSION").read_text() == "0.5.0"
+        raise PermissionError("Registry unavailable")
+
+    with pytest.raises(PermissionError):
+        updater.install_release(root, package, registry_failure)
+    assert not root.exists()
+
+    root.mkdir()
+    with pytest.raises(PermissionError):
+        updater.install_release(root, package, registry_failure)
+    assert list(root.iterdir()) == []
+
+    (root / "Launch.exe").write_bytes(b"old")
+    (root / "VERSION").write_text("0.4.0")
+    with pytest.raises(PermissionError):
+        updater.apply_update(root, package, lambda: None, registry_failure)
+    assert (root / "Launch.exe").read_bytes() == b"old"
+    assert (root / "VERSION").read_text() == "0.4.0"
+
+    with pytest.raises(ValueError, match="new or empty"):
+        updater.install_release(root, package, registry_failure)

@@ -1,47 +1,52 @@
-"""Create a standalone Windows updater from a finished Windows release."""
+"""Build the standalone Windows Setup and Update executable from the portable ZIP."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import py_compile
-import shutil
 import subprocess
-import sys
 import tempfile
-from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
+from zipfile import ZipFile
 
-root = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]
+
 
 def build(payload, output):
-    version = (root / "VERSION").read_text().strip()
+    version = (ROOT / "VERSION").read_text().strip()
     prefix = f"OpenRoom-{version}-windows-x64/"
+    output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work, ZipFile(payload) as release:
         stage = Path(work)
-        for name in release.namelist():
-            if name.startswith(prefix + "runtime/") and not name.endswith("/"):
-                target = stage / name.removeprefix(prefix)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(release.read(name))
-        assert (stage / "runtime/pythonw.exe").is_file()
+        for entry in release.infolist():
+            if not entry.filename.startswith(prefix + "runtime/") or entry.is_dir():
+                continue
+            relative = Path(entry.filename.removeprefix(prefix))
+            if relative.is_absolute() or ".." in relative.parts:
+                raise ValueError("Invalid bundled runtime filename")
+            target = stage / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(release.read(entry))
+        if not (stage / "runtime/pythonw.exe").is_file():
+            raise ValueError("The portable package is missing pythonw.exe")
         with payload.open("rb") as stream:
             checksum = hashlib.file_digest(stream, "sha256").hexdigest()
-        script = (root / "packaging/updater.py").read_text().replace('PAYLOAD_SHA256 = ""', f'PAYLOAD_SHA256 = "{checksum}"')
-        (stage / "updater.py").write_text(script)
-        py_compile.compile(str(stage / "updater.py"), cfile=str(stage / "updater.pyc"), doraise=True)
-        subprocess.run([sys.executable, "-m", "ziglang", "cc", "-target", "x86_64-windows-gnu",
-                        "-municode", "-Wl,--subsystem,windows", "-O2", "-o", str(stage / "Update.exe"),
-                        str(root / "packaging/windows-updater.c")], check=True)
-        name = f"OpenRoom-{version}-windows-updater"
-        with ZipFile(output / (name + ".zip"), "w", ZIP_DEFLATED) as archive:
-            for path in (stage / "runtime").rglob("*"):
-                if path.is_file():
-                    archive.write(path, name + "/" + path.relative_to(stage).as_posix())
-            for leaf in ("Update.exe", "updater.pyc"):
-                archive.write(stage / leaf, name + "/" + leaf)
-            archive.write(payload, name + "/OpenRoom-update.zip", compress_type=ZIP_STORED)
-            archive.writestr(name + "/INSTALL.txt", "Extract outside your existing OpenRoom folder. Close OpenRoom. Run Update.exe and select the original folder containing Launch.exe. A backup is left beside it.\n")
-        with ZipFile(output / (name + ".zip")) as archive:
-            assert archive.testzip() is None
-            assert archive.read(name + "/Update.exe")[:2] == b"MZ"
+        source = (ROOT / "packaging/updater.py").read_text()
+        source = source.replace('PAYLOAD_SHA256 = ""', f'PAYLOAD_SHA256 = "{checksum}"')
+        script = stage / "setup.py"
+        script.write_text(source)
+        py_compile.compile(str(script), cfile=str(stage / "setup.pyc"), dfile="setup.py", doraise=True)
+        target = output / f"OpenRoom-{version}-Setup-and-Update.exe"
+        subprocess.run([
+            os.environ.get("MAKENSIS", "makensis"), "-V2", "-NOCD",
+            f"-DRELEASE_VERSION={version}", f"-DSTAGE={stage}",
+            f"-DPAYLOAD={payload.resolve()}", f"-DOUTPUT={target.resolve()}",
+            str(ROOT / "packaging/windows-setup.nsi"),
+        ], check=True)
+        with target.open("rb") as executable:
+            if executable.read(2) != b"MZ":
+                raise ValueError(f"Invalid Windows executable: {target}")
+        print(target)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

@@ -79,7 +79,9 @@ Close the window to stop its Core and MPD. If it hangs, run `Kill.exe` from the 
 
 ### Updating Windows
 
-Extract the separate Windows updater ZIP outside the current OpenRoom folder. Close OpenRoom, run `Update.exe`, and select the original folder containing `Launch.exe`. The updater verifies its packaged payload, keeps a complete previous copy beside the installation, and leaves your per-user library settings and database in place. After updating, start `Launch.exe` in the same original folder.
+For a registered Windows installation, run the standalone Setup and Update executable, select Install a new copy, and choose a new or empty folder. For portable use, extract the Windows ZIP and run `Launch.exe`.
+
+To upgrade, close OpenRoom and run the same standalone executable from outside the OpenRoom folder, and select Update an existing copy. Select a registered copy by version and path, or browse to the portable copy's `Launch.exe`. The updater verifies its embedded payload, keeps a backup beside the selected folder, and preserves per-user library settings and data. Start `Launch.exe` from the original folder after updating.
 
 ### TIDAL catalog
 
