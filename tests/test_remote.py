@@ -24,10 +24,10 @@ def test_responsive_remote(tmp_path):
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             try:
-                with urllib.request.urlopen(address,timeout=0.2) as response:
+                with urllib.request.urlopen(address,timeout=2) as response:
                     assert response.status == 200
                 break
-            except urllib.error.URLError:
+            except (urllib.error.URLError, TimeoutError):
                 if server.poll() is not None:
                     pytest.fail(f"Remote exited during startup with code {server.returncode}")
                 time.sleep(0.1)

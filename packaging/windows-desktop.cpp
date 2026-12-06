@@ -47,6 +47,15 @@ static unsigned attempts;
 static INTERNET_PORT port;
 static std::wstring root_url, user_data;
 
+template<class Interface> constexpr GUID callback_id() {
+    if constexpr (__is_same(Interface, ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler))
+        return {0x4e8a3389, 0xc9d8, 0x4bd2, {0xb6, 0xb5, 0x12, 0x4f, 0xee, 0x6c, 0xc1, 0x4d}};
+    else if constexpr (__is_same(Interface, ICoreWebView2CreateCoreWebView2ControllerCompletedHandler))
+        return {0x6c4819f3, 0xc9b7, 0x4260, {0x81, 0x27, 0xc9, 0xf5, 0xbd, 0xe7, 0xf6, 0x8c}};
+    else
+        return {0x9adbe429, 0xf36d, 0x432b, {0x9d, 0xdc, 0xf8, 0x88, 0x1f, 0xbd, 0x76, 0xe3}};
+}
+
 template<class Interface, class Fn> class Callback final : public Interface {
     Fn handler;
     LONG count = 1;
@@ -54,7 +63,7 @@ public:
     explicit Callback(Fn callback) : handler(std::move(callback)) {}
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void **result) override {
         if (!result) return E_POINTER;
-        if (id == IID_IUnknown || id == __uuidof(Interface)) {
+        if (id == IID_IUnknown || id == callback_id<Interface>()) {
             *result = static_cast<Interface*>(this);
             AddRef();
             return S_OK;
