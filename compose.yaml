@@ -1,0 +1,12 @@
+services:
+  core:
+    build: .
+    network_mode: host
+    environment:
+      OPENROOM_DB: /data/openroom.sqlite3
+      OPENROOM_ZONES: ${OPENROOM_ZONES:-}
+    volumes:
+      - openroom-data:/data
+    command: ["uvicorn", "core.main:app", "--host", "127.0.0.1", "--port", "8765"]
+volumes:
+  openroom-data:

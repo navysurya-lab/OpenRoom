@@ -1,0 +1,25 @@
+# OpenRoom development progress
+
+## Implemented in 0.1
+
+- Linux Core with FastAPI, SQLite WAL for favorites and calibration profiles, and one independently controlled MPD server per zone.
+- Responsive React and TypeScript Remote with a library browser, search, artwork, play queues, favorites, stored playlists, transport, zone selector, signal path and install manifest.
+- MPD mounts and scans the library using its native database. Direct Linux ALSA is configured in MPD. OpenRoom reports daemon stream format, selected outputs and optional kernel ALSA telemetry.
+- Calibration editor supports Left, Right and Stereo EQ, combined headroom estimates, gain, delay, polarity, numerical and REW EQ imports, measurement overlays and predicted corrected magnitude, integer PCM WAV inspection and JSON profiles.
+- Exported profiles configure real CamillaDSP processing, including matching-rate FIR, using an operator-managed chain. Apache-2.0 source, native setup and Docker Compose build instructions are included.
+
+## Verified in the Local VM
+
+- MPD 0.23.12 indexed tagged FLAC, served artwork and played through its PCM pipe output. The concatenated capture of two 44.1 kHz, 16-bit stereo tracks exactly matched the concatenated source samples, including their boundary.
+- CamillaDSP 4.1.3 processed a known stereo PCM signal using generated left EQ, delay and polarity plus a right FIR. The test compared actual output samples against the expected amplitudes and phase.
+- Firefox smoke test exercised navigation, DSP graph recomputation, profile persistence and mobile layout at 360 px. The production frontend build passed TypeScript checking.
+- The Local VM exposes no audio device. Physical ALSA playback, DAC bit-perfect verification, automatic rate switching across physical modes and native DSD still need hardware qualification. Docker startup has not been tested.
+
+## Remaining
+
+- Library scalability and metadata enrichment with MusicBrainz, full discovery views, history and advanced filtering.
+- In-app live CamillaDSP control, safe switching and bypass, clipping and peak telemetry, volume-matched A/B, FIR-aware headroom, separate applied profiles per zone, and expanded room target/graph controls.
+- HQPlayer control integration and testing with licensed Desktop and Embedded installations. No proprietary binaries are packaged.
+- Authorized TIDAL catalog, account integration and eligible embeds. Public developer terms limit full-length playback to eligible embeds. Native DAC, external DSP and HQPlayer routing would require explicit authorization.
+- Endpoint discovery, synchronized grouping, transfers and Snapcast integration.
+- Cross-platform device qualification and native packaging.

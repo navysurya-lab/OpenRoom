@@ -1,0 +1,61 @@
+# OpenRoom 0.1
+
+OpenRoom is a free, open-source, self-hosted music server and browser Remote. This first version plays local and mounted-NAS music through MPD, supports multiple independent MPD zones, and includes a calibration editor with CamillaDSP configuration generation. OpenRoom code is licensed under Apache-2.0.
+
+## Run on Linux
+
+Use Python 3.11+, Node.js 22 and an installed MPD. The Core controls MPD on the server or zone host. Music plays through that host's audio output. The browser acts as the remote control.
+
+1. Mount any SMB, NFS or removable storage and grant MPD read access. MPD builds and maintains its own music index. Set its music directory, playlists directory, and direct ALSA output using [the example](deploy/mpd.conf.example). Set the actual DAC address from `aplay -l` and restart MPD using your distribution's service manager. Start at a safe analog volume on a direct output with no software mixer.
+2. Build the Remote and start the Core. The release archive also contains prebuilt Remote assets, so you can skip the npm commands when using those assets.
+
+   ```sh
+   cd remote
+   npm ci
+   npm run build
+   cd ..
+   python3 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   .venv/bin/uvicorn core.main:app --host 127.0.0.1 --port 8765
+   ```
+
+3. Open `http://127.0.0.1:8765/`. Use **Settings → Scan library** after adding the music folder. For desktop, tablet or phone control over the network, serve the same origin through an authenticated TLS reverse proxy on your LAN. Set `OPENROOM_ORIGIN` to the proxy origin, such as `https://openroom.home.example`. Keep MPD and the unauthenticated Core behind the proxy or on a trusted private network. The manifest makes the Remote eligible for installation in supporting browsers. The Core must be reachable during use.
+
+For Docker on Linux, configure MPD separately on the host and use `docker compose up --build`. Compose uses host networking to reach MPD on loopback and binds the Remote to loopback. Keep the provided volume for SQLite data. Docker was not available in the build environment, so the image and Compose startup have not been exercised.
+
+### Zones
+
+Each zone uses its own MPD instance, queue, state and output. For several zones, provide JSON in `OPENROOM_ZONES` before starting the Core, for example:
+
+```sh
+export OPENROOM_ZONES='{"room":{"name":"Listening room","host":"127.0.0.1","port":6600},"office":{"name":"Office","host":"192.168.1.22","port":6600}}'
+```
+
+The optional `password` field authenticates the Core to MPD. Set it privately on the Core host. A zone indexes its own music path. Favorites use the indexed relative path, so use consistent paths when zones share a library. Use private network connectivity. Automatic discovery, synchronized grouping and playback transfer are pending.
+
+### Calibration
+
+1. Edit Left, Right and Stereo filters. Paste CSV, spreadsheet rows or REW filter exports and review the accepted entries and errors. Import REW measurement text separately and compare the measurement with its predicted EQ response. Physical measurements remain separate from saved EQ profiles.
+2. Save or export a JSON profile. The graph and exported biquads share the same coefficients. The headroom estimate samples the combined EQ and channel gains from 20 Hz to 20 kHz. It does not measure live peaks or account for FIR gain. The selectable processing rate is the rate configured for CamillaDSP.
+3. For actual processing, install CamillaDSP 4.1 separately. Use the exported profile and existing ALSA capture and playback devices to generate its configuration. The example assumes a fixed-rate PCM loopback path. Make MPD's loopback output rate and format match the profile and playback device, and select that MPD output exclusively when using CamillaDSP. Keep it disabled when using direct DAC playback. The DAC should be owned by only one path at a time.
+
+   ```sh
+   .venv/bin/python -m core.camilla openroom-calibration.json \
+     --capture hw:Loopback,1,0 --playback hw:1,0 > room.json
+   camilladsp --check room.json
+   camilladsp room.json
+   ```
+
+Use `--fir-stereo correction.wav` or `--fir-left left.wav --fir-right right.wav` to add matching-rate integer PCM impulses. For FIR, set measured or conservatively chosen manual headroom in the profile before generating the configuration. A WAV inspection in the Remote shows impulse duration, which is distinct from processing latency. The browser does not activate live audio processing or claim to observe external DSP. The Signal Path reports MPD status and enabled outputs and keeps DAC and bit-perfect verification unverified.
+
+### Verification
+
+```sh
+.venv/bin/pip install pytest httpx
+.venv/bin/python -m pytest
+OPENROOM_TEST_MPD="$(command -v mpd)" OPENROOM_TEST_CAMILLA="$(command -v camilladsp)" .venv/bin/python -m pytest
+```
+
+Set integration variables only for engines you have installed. The MPD integration test requires FFmpeg. Browser smoke tests require the Remote build, Playwright and its Firefox build. See [development status](PROGRESS.md) for verified capabilities and remaining work.
+
+For a local direct ALSA zone, an operator may set `alsa_hw_params` in its zone settings to the corresponding kernel status file, such as `/proc/asound/card1/pcm0p/sub0/hw_params`. OpenRoom then displays the active format, channels and rate reported there. This telemetry does not verify the samples at the DAC input.

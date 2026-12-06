@@ -1,0 +1,20 @@
+music_directory "/srv/music"
+playlist_directory "/var/lib/mpd/playlists"
+db_file "/var/lib/mpd/tag_cache"
+state_file "/var/lib/mpd/state"
+sticker_file "/var/lib/mpd/sticker.sql"
+bind_to_address "127.0.0.1"
+port "6600"
+auto_update "yes"
+replaygain "off"
+volume_normalization "no"
+
+audio_output {
+    type "alsa"
+    name "Direct ALSA DAC"
+    device "hw:1,0"
+    mixer_type "none"
+    auto_resample "no"
+    auto_channels "no"
+    auto_format "no"
+}
