@@ -198,7 +198,6 @@ def main():
         package = Path(__file__).resolve().parent / "OpenRoom-payload.zip"
         if operation == "install":
             install_release(root, package, lambda path: registry_entry(path, create=True))
-            message = f"OpenRoom was installed. Start Launch.exe in:\n\n{root}"
         else:
             ensure_install(root)
             if Path(executable).resolve().is_relative_to(root):
@@ -206,7 +205,7 @@ def main():
             require_closed()
             backup = apply_update(root, package, require_closed, registry_entry)
             message = f"Update installed. Start Launch.exe in the original folder.\n\nBackup: {backup}"
-        user32.MessageBoxW(None, message, title, 0x40)
+            user32.MessageBoxW(None, message, title, 0x40)
         return 0
     except (OSError, ValueError, RuntimeError, BadZipFile) as error:
         user32.MessageBoxW(None, str(error), title, 0x10)

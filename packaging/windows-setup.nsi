@@ -16,6 +16,7 @@ OutFile "${OUTPUT}"
 Page custom ChooseAction SaveAction
 Page directory ShowInstallDirectory
 Page custom ChooseUpdate ConfirmUpdate
+Page custom ShortcutOptions SaveShortcutOptions
 Page instfiles
 
 VIProductVersion "${RELEASE_VERSION}.0"
@@ -30,6 +31,9 @@ Var Target
 Var InstallList
 Var PortableLabel
 Var PortablePath
+Var RegisteredUpdate
+Var DesktopChoice
+Var DesktopShortcut
 
 Function .onInit
     ${IfNot} ${RunningX64}
@@ -37,6 +41,7 @@ Function .onInit
         Abort
     ${EndIf}
     StrCpy $Action "install"
+    StrCpy $DesktopShortcut ${BST_UNCHECKED}
 FunctionEnd
 
 Function ChooseAction
@@ -137,10 +142,12 @@ Function BrowsePortable
 FunctionEnd
 
 Function ConfirmUpdate
+    StrCpy $RegisteredUpdate 0
     SendMessage $InstallList ${LB_GETCURSEL} 0 0 $0
     ${If} $0 >= 0
         ${NSD_LB_GetItemText} $InstallList $0 $1
         ${WordFind} "$1" "|" "+2" $Target
+        StrCpy $RegisteredUpdate 1
     ${Else}
         StrCpy $Target "$PortablePath"
     ${EndIf}
@@ -151,6 +158,45 @@ Function ConfirmUpdate
     MessageBox MB_YESNO|MB_DEFBUTTON2 "Update OpenRoom in this folder?$\r$\n$\r$\n$Target" IDYES confirmed
     Abort
     confirmed:
+FunctionEnd
+
+Function ShortcutOptions
+    ${If} $Action == "update"
+    ${AndIf} $RegisteredUpdate != 1
+        Abort
+    ${EndIf}
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+        Abort
+    ${EndIf}
+    ${NSD_CreateLabel} 0 0 100% 20u "OpenRoom will appear in the Start menu and can be opened from Windows Search."
+    Pop $0
+    ${NSD_CreateCheckbox} 0 28u 100% 16u "Create a desktop shortcut"
+    Pop $DesktopChoice
+    ${NSD_SetState} $DesktopChoice $DesktopShortcut
+    nsDialogs::Show
+FunctionEnd
+
+Function SaveShortcutOptions
+    ${NSD_GetState} $DesktopChoice $DesktopShortcut
+FunctionEnd
+
+Function CreateOpenRoomShortcuts
+    SetShellVarContext current
+    SetOutPath "$Target"
+    ClearErrors
+    CreateShortCut "$SMPROGRAMS\OpenRoom.lnk" "$Target\Launch.exe"
+    ${If} ${Errors}
+        MessageBox MB_OK|MB_ICONEXCLAMATION "OpenRoom is ready, but Windows could not create the Start menu shortcut. Start it from Launch.exe."
+    ${EndIf}
+    ${If} $DesktopShortcut == ${BST_CHECKED}
+        ClearErrors
+        CreateShortCut "$DESKTOP\OpenRoom.lnk" "$Target\Launch.exe"
+        ${If} ${Errors}
+            MessageBox MB_OK|MB_ICONEXCLAMATION "Windows could not create the desktop shortcut. Start OpenRoom from Launch.exe."
+        ${EndIf}
+    ${EndIf}
 FunctionEnd
 
 Section
@@ -177,5 +223,9 @@ Section
     ${If} $0 != 0
         SetErrorLevel $0
         Abort
+    ${EndIf}
+    ${If} $Action == "install"
+    ${OrIf} $RegisteredUpdate == 1
+        Call CreateOpenRoomShortcuts
     ${EndIf}
 SectionEnd

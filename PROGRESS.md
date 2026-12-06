@@ -46,3 +46,7 @@
 
 - Windows ships as a portable ZIP and a per-user standalone installer. Each installed copy records its location and version in the registry.
 - The same standalone executable handles updates. It lists registered copies and accepts a portable copy's `Launch.exe`. Updating keeps a backup beside the selected folder.
+
+## 0.5.1
+
+- Windows setup registers an OpenRoom Start menu shortcut and offers an optional desktop shortcut for installs and registered upgrades.
