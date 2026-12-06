@@ -12,7 +12,8 @@ from threading import Thread
 
 from launch import main as run_core
 from mpd import MPDClient
-from core.addons import buffer_size
+from core.addons import buffer_size, write_buffer
+from core.configuration import config_path, read_config, write_config
 
 def mpd_path(path):
     text = path.as_posix()
@@ -44,19 +45,25 @@ def run_desktop():
     root = Path(__file__).resolve().parent
     data = Path(os.environ["LOCALAPPDATA"]) / "OpenRoom"
     data.mkdir(parents=True, exist_ok=True)
-    settings = data / "desktop.json"
+    settings = config_path("desktop")
     if os.getenv("OPENROOM_DESKTOP_MUSIC"):
         music = Path(os.environ["OPENROOM_DESKTOP_MUSIC"])
         if not music.is_dir():
             raise ValueError("The selected music folder is unavailable")
-        settings.write_text(json.dumps({"music": str(music)}), encoding="utf-8")
-    if os.getenv("OPENROOM_ZONES"):
+        write_config(settings, {"music": str(music)})
+    if os.getenv("OPENROOM_ZONES") or (read_config(config_path("zones")) or {}).get("zones"):
         run_core(watch_stop_event)
         return
-    music = Path(json.loads(settings.read_text(encoding="utf-8"))["music"])
+    desktop = read_config(settings)
+    if desktop is None:
+        desktop = json.loads((data / "desktop.json").read_text(encoding="utf-8"))
+        write_config(settings, desktop)
+    music = Path(desktop["music"])
     if not music.is_dir():
         raise ValueError("The configured music folder is unavailable. Run Launch.exe --choose-music.")
-    buffer_file = data / "mpd-audio-buffer"
+    buffer_file = config_path("playback")
+    if not buffer_file.exists() and (data / "mpd-audio-buffer").exists():
+        write_buffer(buffer_file, buffer_size(data / "mpd-audio-buffer"))
     os.environ["OPENROOM_BUFFER_FILE"] = str(buffer_file)
     playlists = data / "mpd-playlists"
     playlists.mkdir(exist_ok=True)

@@ -1,5 +1,6 @@
 """Install or update a Windows OpenRoom release from a verified payload."""
 import ctypes
+import time
 from ctypes import wintypes
 import hashlib
 import os
@@ -202,7 +203,18 @@ def main():
             ensure_install(root)
             if Path(executable).resolve().is_relative_to(root):
                 raise ValueError("Move the updater outside the OpenRoom folder before running it.")
-            require_closed()
+            if operation == "update-on-exit":
+                deadline = time.monotonic() + 60
+                while True:
+                    try:
+                        require_closed()
+                        break
+                    except RuntimeError:
+                        if time.monotonic() >= deadline:
+                            raise
+                        time.sleep(0.25)
+            else:
+                require_closed()
             backup = apply_update(root, package, require_closed, registry_entry)
             message = f"Update installed. Start Launch.exe in the original folder.\n\nBackup: {backup}"
             user32.MessageBoxW(None, message, title, 0x40)

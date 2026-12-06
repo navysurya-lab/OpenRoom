@@ -19,7 +19,8 @@ def test_responsive_remote(tmp_path):
         port = probe.getsockname()[1]
     address = f"http://127.0.0.1:{port}"
     server = subprocess.Popen([sys.executable,"-m","uvicorn","core.main:app","--port",str(port)],
-                              env={**os.environ,"OPENROOM_DB":str(tmp_path/"remote.sqlite3")})
+                              env={**os.environ,"OPENROOM_DB":str(tmp_path/"remote.sqlite3"),
+                                   "OPENROOM_CONFIG_DIR":str(tmp_path/"config")})
     try:
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:

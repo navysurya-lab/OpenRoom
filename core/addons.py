@@ -5,10 +5,18 @@ from pathlib import Path
 import tempfile
 from urllib.parse import urlsplit
 
+from .configuration import config_path, read_config, write_config
+
 BUFFER_SIZES = {2, 4, 8, 16, 32}
 DEFAULT_BUFFER = 4
 
 def buffer_size(file):
+    if file.suffix == ".yml":
+        settings = read_config(file)
+        if settings is None:
+            return buffer_size(Path(os.environ["LOCALAPPDATA"]) / "OpenRoom" / "mpd-audio-buffer")
+        size = settings.get("buffer_mib")
+        return size if type(size) is int and size in BUFFER_SIZES else DEFAULT_BUFFER
     try:
         size = int(file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -16,6 +24,9 @@ def buffer_size(file):
     return size if size in BUFFER_SIZES else DEFAULT_BUFFER
 
 def write_buffer(file, size):
+    if file.suffix == ".yml":
+        write_config(file, {"buffer_mib": size})
+        return
     file.parent.mkdir(parents=True, exist_ok=True)
     staged = None
     try:
@@ -30,7 +41,8 @@ def write_buffer(file, size):
 def radio_stations():
     """Only the Core operator configures stream URLs."""
     try:
-        stations = json.loads(os.environ.get("OPENROOM_RADIO_STATIONS", "[]") or "[]")
+        override = os.getenv("OPENROOM_RADIO_STATIONS")
+        stations = json.loads(override) if override else (read_config(config_path("addons")) or {}).get("stations", [])
     except ValueError:
         return []
     valid = []

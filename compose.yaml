@@ -3,6 +3,7 @@ services:
     build: .
     network_mode: host
     environment:
+      OPENROOM_CONFIG_DIR: /data/config
       OPENROOM_DB: /data/openroom.sqlite3
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       TIDAL_CLIENT_ID: ${TIDAL_CLIENT_ID:-}

@@ -87,8 +87,27 @@ To upgrade, close OpenRoom and run the same standalone executable from outside t
 
 TIDAL is a base feature. Set `TIDAL_CLIENT_ID`, `TIDAL_CLIENT_SECRET`, and `TIDAL_COUNTRY_CODE` on the Core. Use credentials from your own TIDAL developer app and an ISO two-letter market such as `ID`. Search the TIDAL page for tracks, albums, and artists. This release uses official client credentials for catalog metadata. Account syncing and streaming are unavailable. Keep developer credentials out of Git and the Remote.
 
+### Configuration files
+
+OpenRoom stores per-user settings in `config/` under `%LOCALAPPDATA%\OpenRoom` on Windows or `${XDG_CONFIG_HOME:-~/.config}/openroom` on Debian. Set `OPENROOM_CONFIG_DIR` to override the full config directory. The portable and installed Windows builds share this location. OpenRoom migrates settings from older versions when it first needs them.
+
+| File | Settings |
+| --- | --- |
+| `tidal-config.yml` | `client_id`, `client_secret`, `country_code` |
+| `groq-config.yml` | `api_key` |
+| `desktop-config.yml` | `music`, the Windows music folder |
+| `playback-config.yml` | `buffer_mib`, the managed Windows MPD buffer |
+| `zones-config.yml` | `zones`, a mapping of zone IDs to MPD connection settings |
+| `remote-config.yml` | Selected `zone` |
+| `addons-config.yml` | `radio_enabled` and optional `stations` |
+| `dsp-config.yml` | Saved calibration profiles by name |
+| `updates-config.yml` | GitHub `repository` and optional read-only `token` |
+
+Keep API keys in the per-user configuration and out of release files. OpenRoom migrates your existing `tidal.env` to YAML. TIDAL environment variables take precedence. Favorites, the MPD library, playlists, and browser Room Seating measurement sessions keep their existing data stores.
+
+
 ### Add-ons and playback buffer
 
-Enable Internet Radio under **System → Add-ons**. Set `OPENROOM_RADIO_STATIONS` on the Core to a JSON array of trusted station names and stream URLs, for example `[{"name":"My station","url":"https://example.org/live.mp3"}]`, then restart to load your server environment. The selected MPD zone plays the configured station. TIDAL remains available independently of add-on settings.
+Enable Internet Radio under **System → Add-ons**. Set `stations` in `addons-config.yml` to a YAML list or set `OPENROOM_RADIO_STATIONS` on the Core to a JSON array of trusted station names and stream URLs, for example `[{"name":"My station","url":"https://example.org/live.mp3"}]`, then restart to load your server environment. The selected MPD zone plays the configured station. TIDAL remains available independently of add-on settings.
 
 Under **Settings → Playback buffer**, managed Windows MPD can reserve 2–32 MiB for decoded audio. Restart OpenRoom to apply it. Separately managed MPD instances, including Debian’s system MPD, use `audio_buffer_size` in their own MPD configuration. This buffer stays in memory and does not store audio files or supply offline playback.

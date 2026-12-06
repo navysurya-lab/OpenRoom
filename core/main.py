@@ -15,20 +15,27 @@ from pydantic import BaseModel, Field
 
 from .dsp import Filter, analysis, parse_filters
 from .seating import router as seating_router
-from .tidal import router as tidal_router
+from .tidal import load_local_credentials, router as tidal_router
+from .configuration import config_path, configuration_lock, read_config, write_config
+from .updates import router as updates_router
 from .addons import radio_stations, buffer_size, write_buffer
 
 project = Path(__file__).resolve().parents[1]
 version_file = project / "VERSION"
 app = FastAPI(title="OpenRoom Core", version=version_file.read_text().strip() if version_file.is_file() else "development")
 app.include_router(seating_router)
+load_local_credentials()
 app.include_router(tidal_router)
+app.include_router(updates_router)
 
 @app.get("/api/integrations/groq")
 def groq_status():
-    return {"configured": bool(os.getenv("GROQ_API_KEY", "").strip()), "active": False}
+    return {"configured": bool(os.getenv("GROQ_API_KEY") or (read_config(config_path("groq")) or {}).get("api_key")), "active": False}
 
-zones = json.loads(os.getenv("OPENROOM_ZONES") or '{"main":{"name":"Listening room","host":"127.0.0.1","port":6600}}')
+zone_override = os.getenv("OPENROOM_ZONES")
+zones = (json.loads(zone_override) if zone_override else (read_config(config_path("zones")) or {}).get("zones"))
+if zones is None:
+    zones = {"main": {"name": "Listening room", "host": "127.0.0.1", "port": 6600}}
 db_path = Path(os.getenv("OPENROOM_DB", "openroom.sqlite3"))
 
 @contextmanager
@@ -68,9 +75,20 @@ def player(zone: str):
         client.disconnect()
 
 def radio_enabled():
-    with database() as db:
-        row = db.execute("SELECT value FROM settings WHERE name = 'radio'").fetchone()
-    return bool(row and row[0] == "1")
+    with configuration_lock:
+        return addon_config().get("radio_enabled") is True
+
+
+def addon_config():
+    path = config_path("addons")
+    settings = read_config(path) or {}
+    if "radio_enabled" not in settings:
+        with database() as db:
+            row = db.execute("SELECT value FROM settings WHERE name = 'radio'").fetchone()
+        if row:
+            settings["radio_enabled"] = row[0] == "1"
+            write_config(path, settings)
+    return settings
 
 class AddonSetting(BaseModel):
     enabled: bool
@@ -81,9 +99,10 @@ def addons():
 
 @app.put("/api/addons/radio")
 def toggle_radio(setting: AddonSetting):
-    with database() as db:
-        db.execute("INSERT INTO settings VALUES ('radio', ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
-                   (str(int(setting.enabled)),))
+    with configuration_lock:
+        settings = addon_config()
+        settings["radio_enabled"] = setting.enabled
+        write_config(config_path("addons"), settings)
     return {"enabled": setting.enabled}
 
 def available_stations():
@@ -127,6 +146,23 @@ def save_stream_buffer(setting: StreamBuffer):
 @app.get("/api/zones")
 def list_zones():
     return [{"id": key, "name": value["name"]} for key, value in zones.items()]
+
+class ZonePreference(BaseModel):
+    zone: str = Field(min_length=1, max_length=100)
+
+
+@app.get("/api/settings/zone")
+def preferred_zone():
+    return {"zone": (read_config(config_path("remote")) or {}).get("zone")}
+
+
+@app.put("/api/settings/zone")
+def save_preferred_zone(preference: ZonePreference):
+    if preference.zone not in zones:
+        raise HTTPException(404, "Unknown zone")
+    write_config(config_path("remote"), preference.model_dump())
+    return preference
+
 
 def first(value):
     return value[0] if isinstance(value, list) else value
@@ -294,25 +330,44 @@ async def inspect_fir(request: Request):
     return {"channels": channels, "frames": frames, "rate": rate, "bits": width * 8,
             "duration_ms": round(frames / rate * 1000, 2)}
 
+def dsp_profiles():
+    path = config_path("dsp")
+    settings = read_config(path)
+    if settings is None:
+        with database() as db:
+            settings = {name: json.loads(body) for name, body in db.execute("SELECT name, body FROM profiles")}
+        if settings:
+            write_config(path, settings)
+    return settings
+
+
 @app.get("/api/profiles")
 def profiles():
-    with database() as db:
-        return [{"name": name, **json.loads(body)} for name, body in db.execute("SELECT name, body FROM profiles ORDER BY name")]
+    with configuration_lock:
+        settings = dsp_profiles()
+        return [{"name": name, **settings[name]} for name in sorted(settings)]
+
 
 @app.put("/api/profiles/{name}")
 def save_profile(name: str, profile: Calibration):
     if not name.strip() or len(name) > 100:
         raise HTTPException(422, "Profile name must contain 1–100 characters")
     analysis(profile.filters, profile.rate, [profile.left_gain, profile.right_gain])
-    with database() as db:
-        db.execute("INSERT INTO profiles VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET body=excluded.body", (name, profile.model_dump_json()))
+    with configuration_lock:
+        settings = dsp_profiles()
+        settings[name] = profile.model_dump(mode="json")
+        write_config(config_path("dsp"), settings)
     return {"ok": True}
+
 
 @app.delete("/api/profiles/{name}")
 def delete_profile(name: str):
-    with database() as db:
-        if not db.execute("DELETE FROM profiles WHERE name=?", (name,)).rowcount:
+    with configuration_lock:
+        settings = dsp_profiles()
+        if name not in settings:
             raise HTTPException(404, "Profile unavailable")
+        del settings[name]
+        write_config(config_path("dsp"), settings)
     return {"ok": True}
 
 remote = project / "remote" / "dist"

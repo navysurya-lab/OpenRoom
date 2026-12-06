@@ -42,6 +42,11 @@ Function .onInit
     ${EndIf}
     StrCpy $Action "install"
     StrCpy $DesktopShortcut ${BST_UNCHECKED}
+    ReadEnvStr $Target "OPENROOM_UPDATE_TARGET"
+    ${If} $Target != ""
+        StrCpy $Action "update-on-exit"
+        SetSilent silent
+    ${EndIf}
 FunctionEnd
 
 Function ChooseAction

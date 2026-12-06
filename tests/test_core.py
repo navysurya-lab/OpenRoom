@@ -10,6 +10,7 @@ from core.dsp import Filter, analysis, coefficients
 
 @pytest.fixture
 def web(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENROOM_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setattr(main, "db_path", tmp_path / "library.sqlite3")
     return TestClient(main.app)
 

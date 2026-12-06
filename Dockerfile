@@ -12,6 +12,6 @@ RUN pip install --no-cache-dir -r requirements.txt && mkdir /data && chown 10001
 COPY VERSION ./VERSION
 COPY core ./core
 COPY --from=remote /app/remote/dist ./remote/dist
-ENV OPENROOM_DB=/data/openroom.sqlite3
+ENV OPENROOM_DB=/data/openroom.sqlite3 OPENROOM_CONFIG_DIR=/data/config
 USER 10001:10001
 CMD ["uvicorn","core.main:app","--host","0.0.0.0","--port","8765"]

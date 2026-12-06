@@ -13,3 +13,4 @@ typing-extensions==4.16.0
 typing-inspection==0.4.5
 uvicorn==0.55.0
 colorama==0.4.6; sys_platform == "win32"
+PyYAML==6.0.3

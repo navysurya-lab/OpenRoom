@@ -13,6 +13,9 @@ def main(on_server=None):
         data = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "openroom"
     os.environ.setdefault("OPENROOM_DB", str(data / "openroom.sqlite3"))
     from core.main import app
+    from core.updates import start_update_check
+
+    start_update_check(app.version, data)
 
     settings = uvicorn.Config(
         app, host="127.0.0.1", port=int(os.getenv("OPENROOM_PORT", "8765")),

@@ -26,7 +26,7 @@ The Windows package includes cross-compiled Launch.exe and Kill.exe, the officia
 
 ## Run
 
-- Debian 12 amd64 or compatible newer systems: install with `sudo apt install ./openroom_0.5.2_amd64.deb`, run `openroom`, and browse to `http://127.0.0.1:8765`. APT installs MPD as a required dependency. Configure the distribution MPD music directory and output before scanning. The Debian 12 ZIP also contains the upstream MPD .deb for convenience.
+- Debian 12 amd64 or compatible newer systems: install with `sudo apt install ./openroom_0.5.3_amd64.deb`, run `openroom`, and browse to `http://127.0.0.1:8765`. APT installs MPD as a required dependency. Configure the distribution MPD music directory and output before scanning. The Debian 12 ZIP also contains the upstream MPD .deb for convenience.
 - Windows x64: extract the entire archive and start `Launch.exe`. Choose your local music folder on first launch. The app opens an embedded window using the installed Microsoft Edge WebView2 Evergreen Runtime. Close the window to stop managed playback. Use `Kill.exe` if the instance hangs. The bundled launcher is unsigned and has not been tested on a physical Windows machine.
 - Packaged Core data defaults to the operating system's per-user data directory. Set `OPENROOM_DB` for a different location.
 
@@ -38,3 +38,10 @@ The Windows package includes cross-compiled Launch.exe and Kill.exe, the officia
 - The Setup and Update executable embeds the application and runtime. Both editions use the Microsoft Edge WebView2 Evergreen Runtime already installed on Windows when the app launches.
 
 A new Windows installation or a registered upgrade creates a per-user Start menu shortcut to the selected copy. Check **Create a desktop shortcut** to put a shortcut on the desktop too. If you leave it unchecked, any existing desktop shortcut is kept.
+
+
+## GitHub distribution and updates
+
+Use a private GitHub repository for personal releases. Push the release commit and its tag, then publish the Windows Setup and Update executable, portable Windows ZIP, Debian package, and source ZIP on that GitHub release. Attach the setup executable and bare Debian package under their generated filenames so OpenRoom can match them by platform and version.
+
+Configure `repository: owner/OpenRoom` in `config/updates-config.yml`. For a private repository, add a read-only GitHub token with access to that repository's contents, or supply it in `OPENROOM_GITHUB_TOKEN`. If a repository is already configured via the environment, `OPENROOM_GITHUB_REPO` takes precedence. Packaged apps check at startup, download the matching package, and verify its SHA-256 against GitHub before offering installation. On Windows, approve the update and close OpenRoom within 60 seconds. The setup executable updates the copy you opened. On Debian, approve the update with your desktop package manager.

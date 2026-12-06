@@ -6,6 +6,7 @@ import {Studio} from './studio';
 import {Seating} from './seating';
 import {Tidal} from './tidal';
 import {Addons,StreamBuffer} from './addons';
+import {Updates} from './updates';
 import './style.css';
 
 const navigation = {
@@ -31,9 +32,14 @@ function App(){
   useEffect(()=>{if(page==='Settings')api<{configured:boolean}>('/integrations/groq').then(result=>setGroq(result.configured)).catch(()=>setGroq(null));},[page]);
   const [selection,setSelection]=useState(''), [loading,setLoading]=useState(true);
   const path='/'+encodeURIComponent(zone);
-  useEffect(()=>{api<Zone[]>('/zones').then(values=>{
+  useEffect(()=>{Promise.all([api<Zone[]>('/zones'),api<{zone:string|null}>('/settings/zone').catch(()=>({zone:null}))]).then(([values,preference])=>{
     setZones(values);
-    setZone(values.find(value=>value.id===localStorage.getItem('openroom-zone'))?.id ?? values[0]?.id ?? '');
+    const previous=localStorage.getItem('openroom-zone');
+    const selected=values.find(value=>value.id===(preference.zone??previous))?.id;
+    setZone(selected??values[0]?.id??'');
+    if(!preference.zone&&previous&&selected){
+      void api('/settings/zone','PUT',{zone:selected}).then(()=>localStorage.removeItem('openroom-zone')).catch(()=>{});
+    }
     if (!values.length) setLoading(false);
   }).catch(e=>{setError(e.message);setLoading(false)});},[]);
   useEffect(()=>{
@@ -62,7 +68,7 @@ function App(){
     return()=>{active=false;window.clearInterval(timer)};
   },[zone,path]);
   function go(next:string){setPage(next);setSelection('');setQuery('');setMenu(false);}
-  function choose(id:string){localStorage.setItem('openroom-zone',id);setState(null);setLibrary([]);setLists([]);setSelection('');setLoading(true);setError('');setZone(id);}
+  function choose(id:string){setState(null);setLibrary([]);setLists([]);setSelection('');setLoading(true);setError('');setZone(id);void api('/settings/zone','PUT',{zone:id}).catch(e=>setError(e.message));}
   async function command(action:string,options:Record<string,unknown>={}){
     if(!zone)return;
     setError('');
@@ -105,6 +111,7 @@ function App(){
         <label className="zone"><Radio size={16}/><select aria-label="Audio zone" value={zone} onChange={e=>choose(e.target.value)}>{zones.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       </header>
       <div className="content">
+        <Updates/>
         <h1>{selected?.[0].album??(page==='Home'?'Your library':page)}</h1>
         {error&&<p className="notice" role="alert">{error}</p>}
         {connection&&<p className="notice" role="status">{connection}</p>}

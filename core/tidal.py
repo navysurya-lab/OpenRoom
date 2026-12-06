@@ -11,6 +11,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from fastapi import APIRouter, HTTPException, Query, Response
 
+from .configuration import config_path, read_config, user_config_folder, write_config
+
 router = APIRouter(prefix="/api/tidal", tags=["TIDAL"])
 
 
@@ -23,6 +25,29 @@ opener = build_opener(NoRedirect())
 token_lock = Lock()
 cached_token = None
 token_expiry = 0.0
+
+
+def load_local_credentials():
+    path = config_path("tidal")
+    settings = read_config(path)
+    keys = {
+        "client_id": "TIDAL_CLIENT_ID",
+        "client_secret": "TIDAL_CLIENT_SECRET",
+        "country_code": "TIDAL_COUNTRY_CODE",
+    }
+    if settings is None:
+        try:
+            lines = (user_config_folder() / "tidal.env").read_text(encoding="utf-8-sig").splitlines()
+        except FileNotFoundError:
+            return
+        legacy = dict(line.split("=", 1) for line in lines if "=" in line)
+        settings = {key: legacy[name].strip() for key, name in keys.items() if name in legacy}
+        if settings:
+            write_config(path, settings)
+    for key, name in keys.items():
+        value = settings.get(key)
+        if isinstance(value, str) and value.strip():
+            os.environ.setdefault(name, value.strip())
 
 
 def credentials():

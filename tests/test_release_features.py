@@ -42,6 +42,7 @@ def test_tidal_catalog_contract(monkeypatch):
 
 
 def test_addons_and_buffer(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPENROOM_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setattr(main, "db_path", tmp_path / "database.sqlite3")
     monkeypatch.setenv("OPENROOM_RADIO_STATIONS", '[{"name":"Radio","url":"https://example.invalid/stream"}]')
     monkeypatch.setenv("OPENROOM_BUFFER_FILE", str(tmp_path / "buffer"))

@@ -258,7 +258,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     }
     HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, StopName);
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
-    limit.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    limit.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK;
     wchar_t module[32768];
     DWORD size = GetModuleFileNameW(nullptr, module, ARRAYSIZE(module));
     std::wstring folder;
@@ -268,7 +268,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     }
     const auto data_root = environment_value(L"LOCALAPPDATA");
     const auto data_folder = data_root + L"\\OpenRoom";
-    const auto settings = data_folder + L"\\desktop.json";
+    auto config_folder = environment_value(L"OPENROOM_CONFIG_DIR");
+    if (config_folder.empty()) config_folder = data_folder + L"\\config";
+    const auto settings = config_folder + L"\\desktop-config.yml";
+    const auto zones_settings = config_folder + L"\\zones-config.yml";
+    const auto legacy_settings = data_folder + L"\\desktop.json";
     bool choose = std::wstring(arguments).find(L"--choose-music") != std::wstring::npos;
     user_data = data_folder + L"\\WebView2";
     HANDLE process = nullptr;
@@ -276,7 +280,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int show) {
     if (stop && !folder.empty() && !data_root.empty()
         && SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limit, sizeof(limit))) {
         const bool needs_folder = choose || (environment_value(L"OPENROOM_ZONES").empty()
-                                   && GetFileAttributesW(settings.c_str()) == INVALID_FILE_ATTRIBUTES);
+                                   && GetFileAttributesW(settings.c_str()) == INVALID_FILE_ATTRIBUTES
+                                   && GetFileAttributesW(legacy_settings.c_str()) == INVALID_FILE_ATTRIBUTES
+                                   && GetFileAttributesW(zones_settings.c_str()) == INVALID_FILE_ATTRIBUTES);
         if (needs_folder && !pick_music_folder()) goto done;
         const auto configured_port = environment_value(L"OPENROOM_PORT");
         auto desired_port = configured_port.empty() ? 8765UL : wcstoul(configured_port.c_str(), nullptr, 10);
