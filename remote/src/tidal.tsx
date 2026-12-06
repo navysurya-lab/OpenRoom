@@ -8,6 +8,7 @@ const categories:Kind[]=['tracks','albums','artists'];
 const label=(kind:Kind)=>kind[0].toUpperCase()+kind.slice(1);
 
 export function Tidal(){
+  const [playing,setPlaying]=useState<Entry|null>(null);
   const [ready,setReady]=useState(false),[query,setQuery]=useState(''),[pending,setPending]=useState(false);
   const [results,setResults]=useState<Entry[]|null>(null),[error,setError]=useState('');
   const [account,setAccount]=useState<Account|null>(null),[accountError,setAccountError]=useState('');
@@ -51,6 +52,7 @@ export function Tidal(){
       setAccount(await api<Account>('/tidal/account'));
       setReady((await api<{configured:boolean}>('/tidal/status')).configured);
       setResults(null);
+      setPlaying(null);
     }catch(e){setAccountError((e as Error).message);}
   }
   async function load(path:string){
@@ -85,12 +87,36 @@ export function Tidal(){
         <label>Track, album or artist <input value={query} maxLength={150} onChange={e=>setQuery(e.target.value)} /></label>
         <button type="submit" className="primary" disabled={query.trim().length<2||pending}>Search TIDAL</button>
       </form>}
+      {playing&&<section className="tidal-player" aria-label="TIDAL player">
+        <div className="actions">
+          <strong>{playing.title}</strong>
+          <a href={`https://tidal.com/browse/${playing.type==='tracks'?'track':'album'}/${playing.id}`} target="_blank" rel="noreferrer">Open in TIDAL</a>
+          <button type="button" onClick={()=>setPlaying(null)}>Close player</button>
+        </div>
+        <iframe
+          key={`${playing.type}/${playing.id}`}
+          src={`https://embed.tidal.com/${playing.type}/${playing.id}`}
+          title={`TIDAL player for ${playing.title}`}
+          allow="encrypted-media"
+          height={playing.type==='tracks'?180:450}
+        />
+      </section>}
       {pending&&<p role="status">Loading from TIDAL…</p>}
       {error&&<p className="notice" role="alert">{error}</p>}
       {results?.length===0&&<p>No TIDAL results found.</p>}
       {categories.map(type=>{
         const rows=results?.filter(row=>row.type===type)??[];
-        return rows.length>0&&<div className="tidal-results" key={type}><h3>{label(type)}</h3>{rows.map(row=><div className="track" key={row.id}><div className="tracktitle"><strong>{row.title}</strong>{row.artists.length>0&&<small>{row.artists.join(', ')}</small>}</div><small>TIDAL</small></div>)}</div>;
+        return rows.length>0&&<div className="tidal-results" key={type}>
+          <h3>{label(type)}</h3>
+          {rows.map(row=><div className="track" key={row.id}>
+            <div className="tracktitle">
+              <strong>{row.title}</strong>
+              {row.artists.length>0&&<small>{row.artists.join(', ')}</small>}
+            </div>
+            {type!=='artists'&&/^\d+$/.test(row.id)&&
+              <button type="button" aria-label={`Play ${row.title} on TIDAL`} onClick={()=>setPlaying(row)}>Play</button>}
+          </div>)}
+        </div>;
       })}
     </section>
   </>;

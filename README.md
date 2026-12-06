@@ -83,9 +83,9 @@ For a registered Windows installation, run the standalone Setup and Update execu
 
 To upgrade, close OpenRoom and run the same standalone executable from outside the OpenRoom folder, and select Update an existing copy. Select a registered copy by version and path, or browse to the portable copy's `Launch.exe`. The updater verifies its embedded payload, keeps a backup beside the selected folder, and preserves per-user library settings and data. Start `Launch.exe` from the original folder after updating.
 
-### TIDAL catalog
+### TIDAL catalog and playback
 
-Open **TIDAL → Connect TIDAL**, sign in with your regular TIDAL account in your browser, and approve read access to My Collection. OpenRoom uses the product's registered TIDAL application and PKCE. Listeners need no developer credentials. OpenRoom can search the catalog and show saved tracks, albums, and artists. Playback is outside this integration.
+Open **TIDAL → Connect TIDAL**, sign in with your regular TIDAL account in your browser, and approve read access to My Collection. OpenRoom uses the product's registered TIDAL application and PKCE. Listeners need no developer credentials. OpenRoom can search the catalog and show saved tracks, albums, and artists. Select **Play** beside a track or album to open the official TIDAL player in OpenRoom. Full tracks require a TIDAL subscription and sign-in in the player. Use **Open in TIDAL** if your browser or desktop webview cannot play the embed.
 
 Sign-in uses the standard local OpenRoom address on port 8765. Keep the generated `tidal-account-config.yml` private. Choose **Disconnect** to remove the local sign-in. Existing operator-provided client credentials remain available for catalog search.
 

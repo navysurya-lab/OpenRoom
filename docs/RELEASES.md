@@ -26,7 +26,7 @@ The Windows package includes cross-compiled Launch.exe and Kill.exe, the officia
 
 ## Run
 
-- Debian 12 amd64 or compatible newer systems: install with `sudo apt install ./openroom_0.5.4_amd64.deb`, run `openroom`, and browse to `http://127.0.0.1:8765`. APT installs MPD as a required dependency. Configure the distribution MPD music directory and output before scanning. The Debian 12 ZIP also contains the upstream MPD .deb for convenience.
+- Debian 12 amd64 or compatible newer systems: install with `sudo apt install ./openroom_0.5.5_amd64.deb`, run `openroom`, and browse to `http://127.0.0.1:8765`. APT installs MPD as a required dependency. Configure the distribution MPD music directory and output before scanning. The Debian 12 ZIP also contains the upstream MPD .deb for convenience.
 - Windows x64: extract the entire archive and start `Launch.exe`. Choose your local music folder on first launch. The app opens an embedded window using the installed Microsoft Edge WebView2 Evergreen Runtime. Close the window to stop managed playback. Use `Kill.exe` if the instance hangs. The bundled launcher is unsigned and has not been tested on a physical Windows machine.
 - Packaged Core data defaults to the operating system's per-user data directory. Set `OPENROOM_DB` for a different location.
 
