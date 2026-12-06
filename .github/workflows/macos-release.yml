@@ -1,0 +1,53 @@
+name: macOS release packages
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published OpenRoom release tag
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build application bundle
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          test "$RELEASE_TAG" = "v$(cat VERSION)"
+          npm --prefix remote ci
+          npm --prefix remote run build
+          python -m pip install -r packaging/requirements-release.txt pyinstaller==6.22.3
+          packaging/build-macos.sh "$PWD/release"
+      - name: Test packaged server
+        run: |
+          work="$(mktemp -d)"
+          ditto -x -k "release/OpenRoom-$(cat VERSION)-macos-$(uname -m).zip" "$work"
+          export XDG_DATA_HOME="$work/data" OPENROOM_CONFIG_DIR="$work/config" OPENROOM_PORT=18865
+          "$work/OpenRoom.app/Contents/MacOS/OpenRoom" --server-only &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:18865/openapi.json > "$work/api.json"
+          python -c 'import json, pathlib, sys; assert json.loads(pathlib.Path(sys.argv[1]).read_text())["info"]["version"] == pathlib.Path("VERSION").read_text().strip()' "$work/api.json"
+      - name: Upload to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: gh release upload "$RELEASE_TAG" release/*.zip
