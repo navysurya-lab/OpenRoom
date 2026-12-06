@@ -1,6 +1,6 @@
 # OpenRoom releases
 
-Release source comes from a Git tag. Update VERSION and the frontend package version together, run the tests, build the Debian package first, then build the Windows package and archive the tagged source. Do not put secrets, virtual environments, music files, databases or dependency caches into Git or release archives. MPD and CamillaDSP remain separate installations.
+Release source comes from a Git tag. Update VERSION and the frontend package version together, run the tests, build the Debian package first, then build the Windows package and archive the tagged source. Do not put secrets, virtual environments, music files, databases or dependency caches into Git or release archives. Windows packages ship a private MPD. Debian packages use the distribution MPD package. CamillaDSP remains a separate installation.
 
 ## Build
 
@@ -21,10 +21,10 @@ git bundle create "release/OpenRoom-$version.git.bundle" --all
 
 The Debian package includes the frozen Core and built web application. Verify the package after extracting it with `dpkg-deb -x` and launching `usr/bin/openroom` from the extracted tree before installing it system-wide.
 
-The Windows package includes a cross-compiled PE launcher, CPython bytecode, target-specific wheels and the official Windows x64 embeddable runtime, pinned by SHA-256. The runtime and launcher do not require system Python. The portable release is for x64 Windows. Test startup, navigation and playback commands on a Windows machine when one is available. Keep the release claim aligned with the environments actually exercised.
+The Windows package includes cross-compiled Launch.exe and Kill.exe, the official MPD 0.25.1 Windows binary and its upstream source archive, WebView2Loader.dll, CPython bytecode, target-specific wheels and the official Windows x64 embeddable runtime, pinned by SHA-256. The runtime and launcher do not require system Python. The portable release is for x64 Windows. Test startup, navigation and playback commands on a Windows machine when one is available. Keep the release claim aligned with the environments actually exercised.
 
 ## Run
 
-- Debian 12 amd64 or compatible newer systems: install with `sudo apt install ./openroom_0.2.0_amd64.deb`, run `openroom`, and browse to `http://127.0.0.1:8765`. Set up MPD separately.
-- Windows x64: extract the entire archive, start `OpenRoom.exe`, and browse to `http://127.0.0.1:8765`. Use a reachable MPD instance on your private network, configured through `OPENROOM_ZONES`. The Windows build is a controller and calibration server. DAC output remains on the MPD host.
+- Debian 12 amd64 or compatible newer systems: install with `sudo apt install ./openroom_0.3.0_amd64.deb`, run `openroom`, and browse to `http://127.0.0.1:8765`. APT installs MPD as a required dependency. Configure the distribution MPD music directory and output before scanning. The Debian 12 ZIP also contains the upstream MPD .deb for convenience.
+- Windows x64: extract the entire archive and start `Launch.exe`. Choose your local music folder on first launch. The app opens an embedded window using the installed Microsoft Edge WebView2 Evergreen Runtime. Close the window to stop managed playback. Use `Kill.exe` if the instance hangs. The bundled launcher is unsigned and has not been tested on a physical Windows machine.
 - Packaged Core data defaults to the operating system's per-user data directory. Set `OPENROOM_DB` for a different location.

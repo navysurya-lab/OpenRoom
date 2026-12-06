@@ -29,3 +29,9 @@
 - Room Seating guides four REW corner measurements, speaker placement and ear-height seat measurements. It automatically ranks measured seats using a level-normalized bass score and keeps corner references separate.
 - Groq is an optional server-only configuration. The API exposes configuration status without returning the key, and no feature calls Groq.
 - The release workflow uses Git tags and ships source, an amd64 Debian package and a portable x64 Windows build.
+
+## Implemented in 0.3
+
+- Windows portable release starts its bundled MPD 0.25.1 and Core from Launch.exe, asks for a local music folder, and uses an embedded WebView2 window. Kill.exe signals the managed instance and terminates its private process group if needed.
+- Debian declares MPD as a required package, and the Debian 12 archive includes the distribution MPD package. The Windows and Debian paths both keep MPD on the local machine when using the local default configuration.
+- Windows binaries are cross-compiled. Native Windows WebView2 and WASAPI testing remain pending.

@@ -1,6 +1,6 @@
-# OpenRoom 0.2
+# OpenRoom 0.3
 
-OpenRoom is a free, open-source, self-hosted music server and browser Remote. This first version plays local and mounted-NAS music through MPD, supports multiple independent MPD zones, and includes a calibration editor with CamillaDSP configuration generation. OpenRoom code is licensed under Apache-2.0.
+OpenRoom is a free, open-source, self-hosted music server and browser Remote. This version plays local and mounted-NAS music through MPD, supports multiple independent MPD zones, and includes a calibration editor with CamillaDSP configuration generation. OpenRoom code is licensed under Apache-2.0.
 
 ## Run on Linux
 
@@ -66,6 +66,13 @@ In **Audio Lab → Room Seating**, set room dimensions and mark the two speaker 
 
 ### Reserved Groq setting
 
-An operator may set `GROQ_API_KEY` in the Core environment. Keep it out of Git and release files. Settings shows whether the key is configured, and OpenRoom 0.2 makes no Groq calls. Seating operates locally with or without the key.
+An operator may set `GROQ_API_KEY` in the Core environment. Keep it out of Git and release files. Settings shows whether the key is configured, and OpenRoom makes no Groq calls. Seating operates locally with or without the key.
 
 Packaged builds and source release instructions are in [Releases](docs/RELEASES.md).
+
+
+### Windows desktop
+
+Extract the Windows ZIP and open `Launch.exe`. Choose your music folder on first launch. The app starts a private MPD 0.25.1 on loopback, starts the Core, and opens its native WebView2 window. The default Windows output uses WASAPI shared mode and a software mixer. Use Settings → Scan library if the library is empty. To choose another folder, run `Launch.exe --choose-music` after closing the app.
+
+Close the window to stop its Core and MPD. If it hangs, run `Kill.exe` from the same folder. It targets the managed OpenRoom process group. Windows needs the Microsoft Edge WebView2 Evergreen Runtime. MPD and the Core logs are in `%LOCALAPPDATA%\OpenRoom`. An explicitly configured remote `OPENROOM_ZONES` bypasses the bundled local MPD.

@@ -26,8 +26,7 @@ Section: sound
 Priority: optional
 Architecture: amd64
 Maintainer: OpenRoom Release <release@openroom.invalid>
-Depends: libc6 (>= 2.36), libgcc-s1, zlib1g
-Suggests: mpd
+Depends: libc6 (>= 2.36), libgcc-s1, zlib1g, mpd
 Description: Self-hosted music server remote and room calibration
  OpenRoom controls MPD and includes a responsive browser interface.
 CONTROL
