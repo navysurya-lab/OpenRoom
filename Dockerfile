@@ -9,6 +9,7 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt && mkdir /data && chown 10001:10001 /data
+COPY VERSION ./VERSION
 COPY core ./core
 COPY --from=remote /app/remote/dist ./remote/dist
 ENV OPENROOM_DB=/data/openroom.sqlite3

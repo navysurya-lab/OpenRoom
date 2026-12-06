@@ -23,3 +23,9 @@
 - Authorized TIDAL catalog, account integration and eligible embeds. Public developer terms limit full-length playback to eligible embeds. Native DAC, external DSP and HQPlayer routing would require explicit authorization.
 - Endpoint discovery, synchronized grouping, transfers and Snapcast integration.
 - Cross-platform device qualification and native packaging.
+
+## Implemented in 0.2
+
+- Room Seating guides four REW corner measurements, speaker placement and ear-height seat measurements. It automatically ranks measured seats using a level-normalized bass score and keeps corner references separate.
+- Groq is an optional server-only configuration. The API exposes configuration status without returning the key, and no feature calls Groq.
+- The release workflow uses Git tags and ships source, an amd64 Debian package and a portable x64 Windows build.

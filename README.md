@@ -1,4 +1,4 @@
-# OpenRoom 0.1
+# OpenRoom 0.2
 
 OpenRoom is a free, open-source, self-hosted music server and browser Remote. This first version plays local and mounted-NAS music through MPD, supports multiple independent MPD zones, and includes a calibration editor with CamillaDSP configuration generation. OpenRoom code is licensed under Apache-2.0.
 
@@ -7,7 +7,7 @@ OpenRoom is a free, open-source, self-hosted music server and browser Remote. Th
 Use Python 3.11+, Node.js 22 and an installed MPD. The Core controls MPD on the server or zone host. Music plays through that host's audio output. The browser acts as the remote control.
 
 1. Mount any SMB, NFS or removable storage and grant MPD read access. MPD builds and maintains its own music index. Set its music directory, playlists directory, and direct ALSA output using [the example](deploy/mpd.conf.example). Set the actual DAC address from `aplay -l` and restart MPD using your distribution's service manager. Start at a safe analog volume on a direct output with no software mixer.
-2. Build the Remote and start the Core. The release archive also contains prebuilt Remote assets, so you can skip the npm commands when using those assets.
+2. Build the Remote and start the Core. The Debian and Windows packages already contain the prebuilt Remote. The source archive uses the npm build steps below.
 
    ```sh
    cd remote
@@ -59,3 +59,13 @@ OPENROOM_TEST_MPD="$(command -v mpd)" OPENROOM_TEST_CAMILLA="$(command -v camill
 Set integration variables only for engines you have installed. The MPD integration test requires FFmpeg. Browser smoke tests require the Remote build, Playwright and its Firefox build. See [development status](PROGRESS.md) for verified capabilities and remaining work.
 
 For a local direct ALSA zone, an operator may set `alsa_hw_params` in its zone settings to the corresponding kernel status file, such as `/proc/asound/card1/pcm0p/sub0/hw_params`. OpenRoom then displays the active format, channels and rate reported there. This telemetry does not verify the samples at the DAC input.
+
+### Room Seating
+
+In **Audio Lab → Room Seating**, set room dimensions and mark the two speaker positions. Take four REW corner sweeps using the same source, level and settings. Add two or more candidate seats and take a sweep at seated ear height for each one. Upload each text export at its corresponding position. OpenRoom compares the measured bass response from 25 to 250 Hz after matching the median level and highlights the smoothest measured seat. It uses corners as reference measurements and does not infer the response of an unmeasured seat. Use the same speaker configuration for every sweep. Moving a measurement marker clears that measurement so you can replace it at the new position. The room session stays in the Remote browser.
+
+### Reserved Groq setting
+
+An operator may set `GROQ_API_KEY` in the Core environment. Keep it out of Git and release files. Settings shows whether the key is configured, and OpenRoom 0.2 makes no Groq calls. Seating operates locally with or without the key.
+
+Packaged builds and source release instructions are in [Releases](docs/RELEASES.md).

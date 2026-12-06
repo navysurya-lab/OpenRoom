@@ -4,6 +4,7 @@ services:
     network_mode: host
     environment:
       OPENROOM_DB: /data/openroom.sqlite3
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       OPENROOM_ZONES: ${OPENROOM_ZONES:-}
     volumes:
       - openroom-data:/data

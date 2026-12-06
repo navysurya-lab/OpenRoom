@@ -14,8 +14,17 @@ from mpd import MPDClient, MPDError
 from pydantic import BaseModel, Field
 
 from .dsp import Filter, analysis, parse_filters
+from .seating import router as seating_router
 
-app = FastAPI(title="OpenRoom Core")
+project = Path(__file__).resolve().parents[1]
+version_file = project / "VERSION"
+app = FastAPI(title="OpenRoom Core", version=version_file.read_text().strip() if version_file.is_file() else "development")
+app.include_router(seating_router)
+
+@app.get("/api/integrations/groq")
+def groq_status():
+    return {"configured": bool(os.getenv("GROQ_API_KEY", "").strip()), "active": False}
+
 zones = json.loads(os.getenv("OPENROOM_ZONES") or '{"main":{"name":"Listening room","host":"127.0.0.1","port":6600}}')
 db_path = Path(os.getenv("OPENROOM_DB", "openroom.sqlite3"))
 
@@ -245,7 +254,7 @@ def delete_profile(name: str):
             raise HTTPException(404, "Profile unavailable")
     return {"ok": True}
 
-remote = Path(__file__).resolve().parents[1] / "remote" / "dist"
+remote = project / "remote" / "dist"
 if remote.is_dir():
     app.mount("/assets", StaticFiles(directory=remote / "assets"), name="assets")
     @app.get("/")

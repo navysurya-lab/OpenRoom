@@ -5,3 +5,4 @@ __pycache__/
 remote/node_modules/
 remote/dist/
 .env
+/release/

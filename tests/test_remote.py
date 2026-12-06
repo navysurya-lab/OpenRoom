@@ -21,12 +21,15 @@ def test_responsive_remote(tmp_path):
     server = subprocess.Popen([sys.executable,"-m","uvicorn","core.main:app","--port",str(port)],
                               env={**os.environ,"OPENROOM_DB":str(tmp_path/"remote.sqlite3")})
     try:
-        for attempt in range(50):
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
             try:
                 with urllib.request.urlopen(address,timeout=0.2) as response:
                     assert response.status == 200
                 break
             except urllib.error.URLError:
+                if server.poll() is not None:
+                    pytest.fail(f"Remote exited during startup with code {server.returncode}")
                 time.sleep(0.1)
         else:
             pytest.fail("Remote did not start")
@@ -44,6 +47,16 @@ def test_responsive_remote(tmp_path):
             page.get_by_role("textbox", name="Profile name").fill("Test profile")
             page.get_by_role("button",name="Save EQ profile").click()
             expect(page.get_by_text("Test profile",exact=True)).to_be_visible()
+            page.get_by_role("button", name="Room Seating", exact=True).click()
+            page.get_by_role("button", name="Add listening position").click()
+            page.get_by_role("button", name="Add listening position").click()
+            page.get_by_label("Upload Seat 1 sweep").set_input_files({
+                "name":"null.txt", "mimeType":"text/plain", "buffer":b"20 80\n50 60\n100 80\n300 80",
+            })
+            page.get_by_label("Upload Seat 2 sweep").set_input_files({
+                "name":"flat.txt", "mimeType":"text/plain", "buffer":b"20 70\n300 70",
+            })
+            expect(page.locator(".seatbest strong")).to_have_text("Seat 2")
             page.set_viewport_size({"width":360,"height":780})
             page.get_by_role("button",name="Toggle navigation").click()
             page.get_by_role("button",name="Signal Path",exact=True).click()
