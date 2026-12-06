@@ -129,3 +129,37 @@ def test_registry_failure_rolls_back_install_and_update(updater, tmp_path):
 
     with pytest.raises(ValueError, match="new or empty"):
         updater.install_release(root, package, registry_failure)
+
+
+def test_tidal_account_authorizes_with_pkce_and_disconnects(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPENROOM_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setattr(tidal, "authorization", None)
+    monkeypatch.setattr(tidal, "account_error", None)
+    monkeypatch.setattr(tidal, "account_access_token", None)
+    monkeypatch.setattr(tidal, "account_expiry", 0.0)
+    monkeypatch.setattr(tidal.webbrowser, "open", lambda url: False)
+    requests = []
+
+    def token_reply(request):
+        requests.append(parse_qs(request.data.decode()))
+        return {"access_token": "test-access", "refresh_token": "test-refresh", "expires_in": 3600}
+
+    monkeypatch.setattr(tidal, "read_json", token_reply)
+    origin = "http://127.0.0.1:8765"
+    client = TestClient(main.app, base_url=origin, client=("127.0.0.1", 5000))
+    headers = {"Origin": origin}
+    start = client.post("/api/tidal/account/connect", json={}, headers=headers)
+    params = parse_qs(urlparse(start.json()["url"]).query)
+    assert params["scope"] == ["collection.read"]
+    assert params["code_challenge_method"] == ["S256"]
+    assert client.get("/api/tidal/account/callback?state=wrong&code=code").status_code == 400
+    assert not requests
+
+    callback = client.get("/api/tidal/account/callback", params={"state": params["state"][0], "code": "code"})
+    assert "TIDAL is connected" in callback.text
+    assert client.get("/api/tidal/account").json()["connected"]
+    assert "client_secret" not in requests[0]
+    assert "code_verifier" in requests[0]
+    assert client.get("/api/tidal/account/callback", params={"state": params["state"][0], "code": "code"}).status_code == 400
+    assert client.delete("/api/tidal/account", headers=headers).status_code == 204
+    assert not client.get("/api/tidal/account").json()["connected"]

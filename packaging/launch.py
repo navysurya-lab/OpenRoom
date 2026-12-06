@@ -19,7 +19,7 @@ def main(on_server=None):
 
     settings = uvicorn.Config(
         app, host="127.0.0.1", port=int(os.getenv("OPENROOM_PORT", "8765")),
-        loop="asyncio", http="h11", ws="none", lifespan="off",
+        loop="asyncio", http="h11", ws="none", lifespan="off", access_log=False,
         log_config=None if getattr(sys, "frozen", False) else uvicorn.config.LOGGING_CONFIG,
     )
     server = uvicorn.Server(settings)

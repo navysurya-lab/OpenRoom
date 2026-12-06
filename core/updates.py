@@ -24,6 +24,7 @@ lock = Lock()
 state = {"status": "disabled"}
 ready_package = None
 API = "https://api.github.com"
+DEFAULT_REPOSITORY = "navysurya-lab/OpenRoom"
 MAX_PACKAGE = 100_000_000
 
 
@@ -118,7 +119,7 @@ def check(current_version, update_dir):
     global ready_package
     try:
         settings = read_config(config_path("updates")) or {}
-        repo = os.getenv("OPENROOM_GITHUB_REPO") or settings.get("repository")
+        repo = os.getenv("OPENROOM_GITHUB_REPO") or settings.get("repository", DEFAULT_REPOSITORY)
         system = platform.system()
         if not repo or system not in {"Linux", "Windows"} or platform.machine().lower() not in {"x86_64", "amd64"}:
             set_status("disabled")

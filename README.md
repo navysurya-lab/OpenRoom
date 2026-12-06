@@ -85,7 +85,10 @@ To upgrade, close OpenRoom and run the same standalone executable from outside t
 
 ### TIDAL catalog
 
-TIDAL is a base feature. Set `TIDAL_CLIENT_ID`, `TIDAL_CLIENT_SECRET`, and `TIDAL_COUNTRY_CODE` on the Core. Use credentials from your own TIDAL developer app and an ISO two-letter market such as `ID`. Search the TIDAL page for tracks, albums, and artists. This release uses official client credentials for catalog metadata. Account syncing and streaming are unavailable. Keep developer credentials out of Git and the Remote.
+Open **TIDAL → Connect TIDAL**, sign in with your regular TIDAL account in your browser, and approve read access to My Collection. OpenRoom uses the product's registered TIDAL application and PKCE. Listeners need no developer credentials. OpenRoom can search the catalog and show saved tracks, albums, and artists. Playback is outside this integration.
+
+Sign-in uses the standard local OpenRoom address on port 8765. Keep the generated `tidal-account-config.yml` private. Choose **Disconnect** to remove the local sign-in. Existing operator-provided client credentials remain available for catalog search.
+
 
 ### Configuration files
 
@@ -93,6 +96,7 @@ OpenRoom stores per-user settings in `config/` under `%LOCALAPPDATA%\OpenRoom` o
 
 | File | Settings |
 | --- | --- |
+| `tidal-account-config.yml` | Local OAuth refresh token, managed by OpenRoom |
 | `tidal-config.yml` | `client_id`, `client_secret`, `country_code` |
 | `groq-config.yml` | `api_key` |
 | `desktop-config.yml` | `music`, the Windows music folder |
