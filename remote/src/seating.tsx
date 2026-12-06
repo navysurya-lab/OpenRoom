@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {api} from './api';
+import {NumberInput} from './number-input';
 
 type Position={x:number;y:number};
 type Measurement={id:string;label:string;kind:'seat'|'corner';position:Position;points:[number,number][];file?:string};
@@ -74,7 +75,7 @@ export function Seating(){
     <section className="panel">
       <h2>Room layout</h2>
       <p>Mark the speakers and listening positions. The front wall is the one behind your speakers. Take new sweeps if you physically move a speaker.</p>
-      <div className="actions">{(['width','depth','height'] as const).map(key=><label key={key}>{key} (m) <input className="number" type="number" min={0.5} max={100} step={0.1} value={room[key]} onChange={e=>{const value=e.target.valueAsNumber;if(Number.isFinite(value)&&value>=.5&&value<=100)setRoom({...room,[key]:value})}}/></label>)}</div>
+      <div className="actions">{(['width','depth','height'] as const).map(key=><label key={key}>{key} (m) <NumberInput className="number" min={0.5} max={100} step={0.1} value={room[key]} onValueChange={value=>setRoom(current=>({...current,[key]:value}))}/></label>)}</div>
       <div className="actions"><label>Place on map <select value={place} onChange={e=>setPlace(e.target.value)}><option value="left">Left speaker</option><option value="right">Right speaker</option>{room.rows.map(row=><option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
         <button onClick={addSeat} disabled={room.rows.length>=24}>Add listening position</button></div>
       <div className="roomlabel">Front wall</div>
@@ -85,9 +86,9 @@ export function Seating(){
       }} aria-hidden="true">
         {[{id:'left',label:'L',position:room.left,kind:'speaker'},{id:'right',label:'R',position:room.right,kind:'speaker'},...room.rows].map(row=><span key={row.id} title={row.label} className={'roompoint '+row.kind+(best?.id===row.id?' best':'')+(place===row.id?' selected':'')} style={{left:(row.position.x*100)+'%',top:(row.position.y*100)+'%'}}>{row.kind==='corner'?'':row.label}</span>)}
       </div>
-      {selected&&<><p>{positionLabel(selected,room)}</p><div className="actions">
-        <label>From left (%) <input className="number" type="number" min={0} max={100} value={Math.round(selected.x*100)} onChange={e=>{const x=e.target.valueAsNumber/100;if(x>=0&&x<=1&&x!==selected.x)move({...selected,x});}}/></label>
-        <label>From front (%) <input className="number" type="number" min={0} max={100} value={Math.round(selected.y*100)} onChange={e=>{const y=e.target.valueAsNumber/100;if(y>=0&&y<=1&&y!==selected.y)move({...selected,y});}}/></label>
+      {selected&&<><p>{positionLabel(selected,room)}</p><div className="actions" key={place}>
+        <label>From left (%) <NumberInput className="number" min={0} max={100} value={Math.round(selected.x*100)} commitOnBlur onValueChange={value=>move({...selected,x:value/100})}/></label>
+        <label>From front (%) <NumberInput className="number" min={0} max={100} value={Math.round(selected.y*100)} commitOnBlur onValueChange={value=>move({...selected,y:value/100})}/></label>
       </div></>}
     </section>
     <section className="panel">

@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Plus,X} from 'lucide-react';
 import {api} from './api';
+import {NumberInput} from './number-input';
 
 const channels=['Left','Right','Stereo'] as const;
 const types={PK:'Peak',LS:'Low shelf',HS:'High shelf',LP:'Low-pass',HP:'High-pass',NO:'Notch',BP:'Band-pass',AP:'All-pass'};
@@ -67,7 +68,7 @@ export function Studio(){
       <div className="actions">
         <label>Sample rate <select value={profile.rate} onChange={e=>setProfile({...profile,rate:Number(e.target.value)})}>{[44100,48000,88200,96000,176400,192000,352800,384000,705600,768000].map(rate=><option key={rate} value={rate}>{rate/1000} kHz</option>)}</select></label>
         <label>Scale <select value={scale} onChange={e=>setScale(e.target.value)}>{[6,12,24,48].map(db=><option key={db} value={db}>±{db} dB</option>)}</select></label>
-        <label>Center dB <input className="number" type="number" min={-120} max={160} value={center} onChange={e=>setCenter(Number(e.target.value))}/></label>
+        <label>Center dB <NumberInput className="number" min={-120} max={160} value={center} onValueChange={setCenter}/></label>
         <label>Target <select value={target} onChange={e=>setTarget(e.target.value)}><option value="off">Hidden</option><option value="flat">Flat</option><option value="slope">Downward slope</option></select></label>
       </div>
       {graphError&&<p role="alert">{graphError}</p>}
@@ -78,7 +79,7 @@ export function Studio(){
         <g clipPath="url(#plotBounds)">{curves.map(curve=><polyline key={curve.key} points={curve.points.map(([hz,db])=>x(hz).toFixed(2)+','+y(db).toFixed(2)).join(' ')} fill="none" stroke={curve.color} strokeDasharray={curve.dash} strokeWidth={2}/>)}<line className="marker" x1={x(marker)} x2={x(marker)} y1={23} y2={241}/></g>
       </svg>
       <div className="actions">{Object.entries(visible).map(([key,on])=><label key={key}><input type="checkbox" checked={on} onChange={e=>setVisible({...visible,[key]:e.target.checked})}/> {key}</label>)}
-        <label>Marker Hz <input className="number" type="number" min={20} max={20000} value={marker} onChange={e=>setMarker(Math.max(20,Math.min(20000,Number(e.target.value))))}/></label>
+        <label>Marker Hz <NumberInput className="number" min={20} max={20000} value={marker} onValueChange={setMarker}/></label>
       </div>
       <div className="legend">{curves.map(curve=><span key={curve.key}><i style={{borderColor:curve.color,borderTopStyle:curve.dash?'dashed':'solid'}}/>{curve.key}</span>)}</div>
       {analysis&&<p>Estimated EQ headroom <strong>{analysis.recommendedHeadroom} dB</strong> · Combined boost <strong>{analysis.peakBoost} dB</strong> · At {marker} Hz, L {interpolated(analysis,'left',marker).toFixed(2)} dB / R {interpolated(analysis,'right',marker).toFixed(2)} dB</p>}
@@ -86,18 +87,18 @@ export function Studio(){
     <section className="panel"><h2>Parametric EQ</h2>
       <div className="actions"><label>Channel <select value={channel} onChange={e=>setChannel(e.target.value as Channel)}>{channels.map(side=><option key={side}>{side}</option>)}</select></label>
         <button onClick={()=>setProfile({...profile,filters:[...profile.filters,{channel,type:'PK',frequency:1000,gain:0,q:1,enabled:true}]})} disabled={profile.filters.length>=192}><Plus size={16}/>Add filter</button>
-        <label>Left gain <input className="number" aria-label="Left gain in decibels" type="number" min={-24} max={24} step={0.1} value={profile.left_gain} onChange={e=>setProfile({...profile,left_gain:Number(e.target.value)})}/></label>
-        <label>Right gain <input className="number" aria-label="Right gain in decibels" type="number" min={-24} max={24} step={0.1} value={profile.right_gain} onChange={e=>setProfile({...profile,right_gain:Number(e.target.value)})}/></label>
+        <label>Left gain <NumberInput className="number" aria-label="Left gain in decibels" min={-24} max={24} step={0.1} value={profile.left_gain} onValueChange={value=>setProfile(current=>({...current,left_gain:value}))}/></label>
+        <label>Right gain <NumberInput className="number" aria-label="Right gain in decibels" min={-24} max={24} step={0.1} value={profile.right_gain} onValueChange={value=>setProfile(current=>({...current,right_gain:value}))}/></label>
       </div>
       <div className="actions">
-        {(['left','right'] as const).map(side=><span key={side}><label>{side==='left'?'Left':'Right'} delay (ms) <input className="number" type="number" min={0} max={100} step={0.1} value={profile[`${side}_delay`]} onChange={e=>setProfile({...profile,[`${side}_delay`]:Number(e.target.value)})}/></label> <label><input type="checkbox" checked={profile[`${side}_invert`]} onChange={e=>setProfile({...profile,[`${side}_invert`]:e.target.checked})}/>Invert polarity</label></span>)}
+        {(['left','right'] as const).map(side=><span key={side}><label>{side==='left'?'Left':'Right'} delay (ms) <NumberInput className="number" min={0} max={100} step={0.1} value={profile[`${side}_delay`]} onValueChange={value=>setProfile(current=>({...current,[`${side}_delay`]:value}))}/></label> <label><input type="checkbox" checked={profile[`${side}_invert`]} onChange={e=>setProfile({...profile,[`${side}_invert`]:e.target.checked})}/>Invert polarity</label></span>)}
         <label><input type="checkbox" checked={profile.headroom===null} onChange={e=>setProfile({...profile,headroom:e.target.checked?null:(analysis?.recommendedHeadroom??0)})}/> Automatic headroom</label>
-        {profile.headroom!==null&&<label>Headroom dB <input className="number" type="number" min={-60} max={0} step={0.1} value={profile.headroom} onChange={e=>setProfile({...profile,headroom:Number(e.target.value)})}/></label>}
+        {profile.headroom!==null&&<label>Headroom dB <NumberInput className="number" min={-60} max={0} step={0.1} value={profile.headroom} onValueChange={value=>setProfile(current=>({...current,headroom:value}))}/></label>}
       </div>
       {analysis&&profile.headroom!==null&&profile.headroom>analysis.recommendedHeadroom&&<p role="status" className="notice">Manual headroom is below the estimated attenuation required by this EQ.</p>}
       <div className="tablewrap"><table><thead><tr><th>#</th><th>On</th><th>Channel</th><th>Type</th><th>Frequency (Hz)</th><th>Gain (dB)</th><th>Q</th><th>Remove</th></tr></thead><tbody>
         {profile.filters.map((row,i)=>row.channel===channel&&<tr key={i}><td>{i+1}</td><td><input aria-label={'Enable filter '+(i+1)} type="checkbox" checked={row.enabled} onChange={e=>change(i,{enabled:e.target.checked})}/></td><td>{row.channel}</td><td><select aria-label="Filter type" value={row.type} onChange={e=>change(i,{type:e.target.value as Filter['type']})}>{Object.entries(types).map(([type,label])=><option value={type} key={type}>{label}</option>)}</select></td>
-          {(['frequency','gain','q'] as const).map(key=><td key={key}><input className="number" aria-label={key} type="number" step="any" value={row[key]} onChange={e=>change(i,{[key]:Number(e.target.value)})}/></td>)}
+          {(['frequency','gain','q'] as const).map(key=><td key={key}><NumberInput className="number" aria-label={key} step="any" value={row[key]} onValueChange={value=>change(i,{[key]:value})}/></td>)}
           <td><button className="icon" aria-label={'Remove filter '+(i+1)} onClick={()=>setProfile({...profile,filters:profile.filters.filter((_,n)=>n!==i)})}><X size={17}/></button></td></tr>)}
       </tbody></table></div>
       {!profile.filters.some(row=>row.channel===channel)&&<p>No {channel.toLowerCase()} filters.</p>}

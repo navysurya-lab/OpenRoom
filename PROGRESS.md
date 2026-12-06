@@ -50,3 +50,7 @@
 ## 0.5.1
 
 - Windows setup registers an OpenRoom Start menu shortcut and offers an optional desktop shortcut for installs and registered upgrades.
+
+## 0.5.2
+
+- Numeric fields in DSP Studio and Room Seating can be cleared and retyped. Empty or out-of-range drafts leave the last valid value in use.
