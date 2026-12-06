@@ -5,6 +5,10 @@ services:
     environment:
       OPENROOM_DB: /data/openroom.sqlite3
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      TIDAL_CLIENT_ID: ${TIDAL_CLIENT_ID:-}
+      TIDAL_CLIENT_SECRET: ${TIDAL_CLIENT_SECRET:-}
+      OPENROOM_RADIO_STATIONS: ${OPENROOM_RADIO_STATIONS:-}
+      TIDAL_COUNTRY_CODE: ${TIDAL_COUNTRY_CODE:-}
       OPENROOM_ZONES: ${OPENROOM_ZONES:-}
     volumes:
       - openroom-data:/data

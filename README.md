@@ -1,4 +1,4 @@
-# OpenRoom 0.3
+# OpenRoom 0.4
 
 OpenRoom is a free, open-source, self-hosted music server and browser Remote. This version plays local and mounted-NAS music through MPD, supports multiple independent MPD zones, and includes a calibration editor with CamillaDSP configuration generation. OpenRoom code is licensed under Apache-2.0.
 
@@ -76,3 +76,17 @@ Packaged builds and source release instructions are in [Releases](docs/RELEASES.
 Extract the Windows ZIP and open `Launch.exe`. Choose your music folder on first launch. The app starts a private MPD 0.25.1 on loopback, starts the Core, and opens its native WebView2 window. The default Windows output uses WASAPI shared mode and a software mixer. Use Settings → Scan library if the library is empty. To choose another folder, run `Launch.exe --choose-music` after closing the app.
 
 Close the window to stop its Core and MPD. If it hangs, run `Kill.exe` from the same folder. It targets the managed OpenRoom process group. Windows needs the Microsoft Edge WebView2 Evergreen Runtime. MPD and the Core logs are in `%LOCALAPPDATA%\OpenRoom`. An explicitly configured remote `OPENROOM_ZONES` bypasses the bundled local MPD.
+
+### Updating Windows
+
+Extract the separate Windows updater ZIP outside the current OpenRoom folder. Close OpenRoom, run `Update.exe`, and select the original folder containing `Launch.exe`. The updater verifies its packaged payload, keeps a complete previous copy beside the installation, and leaves your per-user library settings and database in place. After updating, start `Launch.exe` in the same original folder.
+
+### TIDAL catalog
+
+TIDAL is a base feature. Set `TIDAL_CLIENT_ID`, `TIDAL_CLIENT_SECRET`, and `TIDAL_COUNTRY_CODE` on the Core. Use credentials from your own TIDAL developer app and an ISO two-letter market such as `ID`. Search the TIDAL page for tracks, albums, and artists. This release uses official client credentials for catalog metadata. Account syncing and streaming are unavailable. Keep developer credentials out of Git and the Remote.
+
+### Add-ons and playback buffer
+
+Enable Internet Radio under **System → Add-ons**. Set `OPENROOM_RADIO_STATIONS` on the Core to a JSON array of trusted station names and stream URLs, for example `[{"name":"My station","url":"https://example.org/live.mp3"}]`, then restart to load your server environment. The selected MPD zone plays the configured station. TIDAL remains available independently of add-on settings.
+
+Under **Settings → Playback buffer**, managed Windows MPD can reserve 2–32 MiB for decoded audio. Restart OpenRoom to apply it. Separately managed MPD instances, including Debian’s system MPD, use `audio_buffer_size` in their own MPD configuration. This buffer stays in memory and does not store audio files or supply offline playback.

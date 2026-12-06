@@ -4,6 +4,8 @@ import {AudioLines, Disc3, Search, Menu, Play, Pause, SkipBack, SkipForward, Squ
 import {api,time,type Track,type Zone,type Player} from './api';
 import {Studio} from './studio';
 import {Seating} from './seating';
+import {Tidal} from './tidal';
+import {Addons,StreamBuffer} from './addons';
 import './style.css';
 
 const navigation = {
@@ -11,7 +13,7 @@ const navigation = {
   Library:['Albums','Artists','Tracks','Favorites','Playlists'],
   Playback:['Now Playing','Queue'],
   'Audio Lab':['DSP Studio','Calibration','Room Seating','Signal Path','HQPlayer','Audio Zones'],
-  System:['Settings'],
+  System:['Add-ons','Settings'],
 };
 const albumKey = (track:Track) => JSON.stringify([track.albumArtist, track.album, track.uri.split('/').slice(0,-1).join('/').replace(/\/(?:disc|disk|cd)[ _-]*\d+$/i,'')]);
 
@@ -117,8 +119,9 @@ function App(){
         {page==='Room Seating'&&<Seating/>}
         {page==='Signal Path'&&<div className="signal">{[['Source',current?current.title+' · '+current.uri.split('.').pop()?.toUpperCase():'No track'],['Source resolution',current?.format??'Unavailable'],['Playback engine','MPD'],['Daemon-reported stream',status?.audio??'Unavailable'],['OpenRoom DSP','Preview only'],['Enabled outputs',state?.outputs.filter(o=>o.outputenabled==='1').map(o=>o.outputname).join(', ')||'Unavailable'],['ALSA output parameters',state?.alsa?Object.entries(state.alsa).map(([key,value])=>key+' '+value).join(' · '):'Unavailable'],['End-to-end bit-perfect status','Unverified']].map(([label,value])=><div className="panel" key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>}
         {page==='Audio Zones'&&<div className="signal">{zones.map(item=><button className="panel" key={item.id} onClick={()=>choose(item.id)} aria-pressed={item.id===zone}>{item.name}</button>)}</div>}
-        {page==='Settings'&&<div className="panel"><h2>Music sources</h2><p>MPD indexes folders on the Core. Mount SMB, NFS or USB storage on the operating system before configuring MPD.</p><button className="primary" disabled={!canPlay} onClick={()=>void command('scan')}>Scan library</button><h2 className="integration-heading">Groq</h2><p>{groq===null?'Configuration status unavailable.':groq?'Key configured on the Core.':'Optional key is unset.'} Groq is inactive.</p></div>}
-        {page==='TIDAL'&&<div className="panel"><h2>Integration pending</h2><p>Public full-length playback is documented through eligible TIDAL embeds. OpenRoom’s local playback works independently.</p></div>}
+        {page==='Settings'&&<div className="panel"><h2>Music sources</h2><p>MPD indexes folders on the Core. Mount SMB, NFS or USB storage on the operating system before configuring MPD.</p><button className="primary" disabled={!canPlay} onClick={()=>void command('scan')}>Scan library</button><h2 className="integration-heading">Groq</h2><p>{groq===null?'Configuration status unavailable.':groq?'Key configured on the Core.':'Optional key is unset.'} Groq is inactive.</p><StreamBuffer/></div>}
+        {page==='TIDAL'&&<Tidal/>}
+        {page==='Add-ons'&&<Addons zone={zone}/>}
         {page==='HQPlayer'&&<div className="panel"><h2>Integration pending</h2><p>HQPlayer Desktop and Embedded require a separately installed and licensed instance.</p></div>}
       </div>
     </main>

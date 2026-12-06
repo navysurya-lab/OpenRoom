@@ -15,11 +15,14 @@ from pydantic import BaseModel, Field
 
 from .dsp import Filter, analysis, parse_filters
 from .seating import router as seating_router
+from .tidal import router as tidal_router
+from .addons import radio_stations, buffer_size, write_buffer
 
 project = Path(__file__).resolve().parents[1]
 version_file = project / "VERSION"
 app = FastAPI(title="OpenRoom Core", version=version_file.read_text().strip() if version_file.is_file() else "development")
 app.include_router(seating_router)
+app.include_router(tidal_router)
 
 @app.get("/api/integrations/groq")
 def groq_status():
@@ -33,6 +36,7 @@ def database():
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(db_path) as db:
         db.execute("PRAGMA journal_mode=WAL")
+        db.execute("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS favorites (uri TEXT PRIMARY KEY)")
         db.execute("CREATE TABLE IF NOT EXISTS profiles (name TEXT PRIMARY KEY, body TEXT NOT NULL)")
         yield db
@@ -62,6 +66,63 @@ def player(zone: str):
         raise HTTPException(503, f"MPD unavailable or rejected the operation: {error}") from error
     finally:
         client.disconnect()
+
+def radio_enabled():
+    with database() as db:
+        row = db.execute("SELECT value FROM settings WHERE name = 'radio'").fetchone()
+    return bool(row and row[0] == "1")
+
+class AddonSetting(BaseModel):
+    enabled: bool
+
+@app.get("/api/addons")
+def addons():
+    return [{"id": "radio", "name": "Internet Radio", "enabled": radio_enabled()}]
+
+@app.put("/api/addons/radio")
+def toggle_radio(setting: AddonSetting):
+    with database() as db:
+        db.execute("INSERT INTO settings VALUES ('radio', ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
+                   (str(int(setting.enabled)),))
+    return {"enabled": setting.enabled}
+
+def available_stations():
+    if not radio_enabled():
+        raise HTTPException(404, "Internet Radio add-on is disabled")
+    return radio_stations()
+
+@app.get("/api/addons/radio/stations")
+def stations():
+    return [{"id": idx, "name": station["name"]} for idx, station in enumerate(available_stations())]
+
+class Station(BaseModel):
+    station: int = Field(ge=0, le=99)
+
+@app.post("/api/{zone}/radio/play")
+def play_station(zone: str, selection: Station):
+    available = available_stations()
+    if selection.station >= len(available):
+        raise HTTPException(404, "Station unavailable")
+    with player(zone) as client:
+        entry = client.addid(available[selection.station]["url"])
+        client.playid(entry)
+    return {"ok": True}
+
+@app.get("/api/settings/stream-buffer")
+def stream_buffer():
+    file = os.environ.get("OPENROOM_BUFFER_FILE")
+    return {"managed": bool(file), "mib": buffer_size(Path(file)) if file else None}
+
+class StreamBuffer(BaseModel):
+    mib: Literal[2, 4, 8, 16, 32]
+
+@app.put("/api/settings/stream-buffer")
+def save_stream_buffer(setting: StreamBuffer):
+    file = os.environ.get("OPENROOM_BUFFER_FILE")
+    if not file:
+        raise HTTPException(409, "Set audio_buffer_size in the MPD configuration for this server")
+    write_buffer(Path(file), setting.mib)
+    return {"mib": setting.mib, "restartRequired": True}
 
 @app.get("/api/zones")
 def list_zones():

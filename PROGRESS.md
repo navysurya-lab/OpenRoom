@@ -35,3 +35,9 @@
 - Windows portable release starts its bundled MPD 0.25.1 and Core from Launch.exe, asks for a local music folder, and uses an embedded WebView2 window. Kill.exe signals the managed instance and terminates its private process group if needed.
 - Debian declares MPD as a required package, and the Debian 12 archive includes the distribution MPD package. The Windows and Debian paths both keep MPD on the local machine when using the local default configuration.
 - Windows binaries are cross-compiled. Native Windows WebView2 and WASAPI testing remain pending.
+
+## Implemented in 0.4
+
+- A separate offline Windows updater validates its bundled release, asks for the original Launch.exe folder, stages the version swap, and keeps the previous version as a backup.
+- TIDAL is a base feature. Its new read-only catalog search uses official V2 OAuth client credentials. Live TIDAL access depends on a configured developer app and was not tested with real credentials.
+- The Add-ons page independently enables bundled Internet Radio. Managed Windows MPD supports an adjustable 2–32 MiB in-memory decoded audio buffer.

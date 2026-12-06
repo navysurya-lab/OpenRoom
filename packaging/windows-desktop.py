@@ -12,6 +12,7 @@ from threading import Thread
 
 from launch import main as run_core
 from mpd import MPDClient
+from core.addons import buffer_size
 
 def mpd_path(path):
     text = path.as_posix()
@@ -55,6 +56,8 @@ def run_desktop():
     music = Path(json.loads(settings.read_text(encoding="utf-8"))["music"])
     if not music.is_dir():
         raise ValueError("The configured music folder is unavailable. Run Launch.exe --choose-music.")
+    buffer_file = data / "mpd-audio-buffer"
+    os.environ["OPENROOM_BUFFER_FILE"] = str(buffer_file)
     playlists = data / "mpd-playlists"
     playlists.mkdir(exist_ok=True)
     with socket.socket() as probe:
@@ -68,6 +71,7 @@ state_file {mpd_path(data / "mpd-state")}
 bind_to_address "127.0.0.1"
 port "{mpd_port}"
 zeroconf_enabled "no"
+audio_buffer_size "{buffer_size(buffer_file)} MB"
 audio_output {{
     type "wasapi"
     name "Windows audio"
