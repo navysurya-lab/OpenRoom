@@ -56,9 +56,22 @@ export function Studio(){
     return result;
   },[analysis,measurements,target,visible]);
   const y=(db:number)=>132-(db-center)*109/Number(scale);
-  function download(){
-    const url=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}));
-    const anchor=document.createElement('a');anchor.href=url;anchor.download='openroom-calibration.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  function download(content:string, type:string, filename:string){
+    const url=URL.createObjectURL(new Blob([content],{type}));
+    const anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download=filename;
+    anchor.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function exportWindowsDsp(){
+    const response=await fetch('/api/calibration/windows-dsp',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(profile),
+    });
+    if(!response.ok)throw new Error('Could not export the Windows DSP profile.');
+    download(await response.text(),'text/plain','openroom-calibration.txt');
   }
   return <div className="studio">
     <p className="notice">Calibration preview · Live processing is inactive.</p>
@@ -130,7 +143,7 @@ export function Studio(){
       {fir&&<p>{fir.name} · {fir.channels} ch · {fir.bits}-bit · {fir.rate/1000} kHz · {fir.frames} taps · {fir.duration_ms} ms impulse duration</p>}
     </section>
     <section className="panel"><h2>Profiles</h2>
-      <div className="actions"><input aria-label="Profile name" placeholder="Profile name" value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()||!analysis} onClick={()=>void alter(async()=>{await api('/profiles/'+encodeURIComponent(name.trim()),'PUT',profile);await reload()})}>Save EQ profile</button><button onClick={download}>Export JSON</button><label>Import profile <input type="file" accept=".json" onChange={e=>{const file=e.target.files?.[0];if(!file)return;void alter(async()=>{const value=JSON.parse(await file.text()) as Profile;const result=await api<Analysis>('/calibration/response','POST',value);setAnalysis(result);setProfile({...defaults,...value})})}}/></label></div>
+      <div className="actions"><input aria-label="Profile name" placeholder="Profile name" value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()||!analysis} onClick={()=>void alter(async()=>{await api('/profiles/'+encodeURIComponent(name.trim()),'PUT',profile);await reload()})}>Save EQ profile</button><button onClick={()=>download(JSON.stringify(profile,null,2),'application/json','openroom-calibration.json')}>Export JSON</button><button disabled={!analysis} onClick={()=>void alter(exportWindowsDsp)}>Export Windows DSP</button><label>Import profile <input type="file" accept=".json" onChange={e=>{const file=e.target.files?.[0];if(!file)return;void alter(async()=>{const value=JSON.parse(await file.text()) as Profile;const result=await api<Analysis>('/calibration/response','POST',value);setAnalysis(result);setProfile({...defaults,...value})})}}/></label></div>
       {saved.map(item=><div className="profile" key={item.name}><strong>{item.name}</strong><button onClick={()=>{setName(item.name);setProfile({...defaults,...item})}}>Load</button><button onClick={()=>void alter(async()=>{await api('/profiles/'+encodeURIComponent(item.name),'DELETE');await reload()})}>Delete</button></div>)}
     </section>
   </div>;

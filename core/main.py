@@ -8,12 +8,12 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from mpd import MPDClient, MPDError
 from pydantic import BaseModel, Field
 
-from .dsp import Filter, analysis, parse_filters
+from .dsp import Filter, analysis, coefficients, parse_filters
 from .seating import router as seating_router
 from .tidal import load_local_credentials, router as tidal_router
 from .configuration import config_path, configuration_lock, read_config, write_config
@@ -303,6 +303,32 @@ class ImportTable(BaseModel):
 @app.post("/api/calibration/response")
 def response(profile: Calibration):
     return analysis(profile.filters, profile.rate, [profile.left_gain, profile.right_gain])
+
+@app.post("/api/calibration/windows-dsp", response_class=PlainTextResponse)
+def windows_dsp_profile(profile: Calibration):
+    headroom = profile.headroom
+    if headroom is None:
+        headroom = analysis(profile.filters, profile.rate, [profile.left_gain, profile.right_gain])["recommendedHeadroom"]
+    lines = [
+        "# OpenRoom stereo calibration",
+        f"If: sampleRate == {profile.rate}",
+    ]
+    for channel, side in (("L", "Left"), ("R", "Right")):
+        gain = getattr(profile, f"{side.lower()}_gain")
+        delay = getattr(profile, f"{side.lower()}_delay")
+        lines.extend((f"Channel: {channel}", f"Preamp: {headroom + gain:.12g} dB"))
+        if getattr(profile, f"{side.lower()}_invert"):
+            lines.append(f"Copy: {channel}=-1*{channel}")
+        if delay:
+            lines.append(f"Delay: {delay:.12g} ms")
+        for row in profile.filters:
+            if row.enabled and row.channel in (side, "Stereo"):
+                numerator, denominator = coefficients(row, profile.rate)
+                values = " ".join(f"{value:.17g}" for value in (*numerator, *denominator))
+                lines.append(f"Filter: ON IIR Order 2 Coefficients {values}")
+    lines.extend(("EndIf:", "Channel: all", ""))
+    return "\n".join(lines)
+
 
 @app.post("/api/calibration/preview")
 def preview(table: ImportTable):

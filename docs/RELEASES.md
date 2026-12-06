@@ -26,7 +26,7 @@ The Windows package includes cross-compiled Launch.exe and Kill.exe, the officia
 
 ## Run
 
-- Debian 12 amd64 or compatible newer systems: install with `sudo apt install ./openroom_0.5.5_amd64.deb`, run `openroom`, and browse to `http://127.0.0.1:8765`. APT installs MPD as a required dependency. Configure the distribution MPD music directory and output before scanning. The Debian 12 ZIP also contains the upstream MPD .deb for convenience.
+- Debian 12 amd64 or compatible newer systems: install with `sudo apt install ./openroom_0.5.6_amd64.deb`, run `openroom`, and browse to `http://127.0.0.1:8765`. APT installs MPD as a required dependency. Configure the distribution MPD music directory and output before scanning. The Debian 12 ZIP also contains the upstream MPD .deb for convenience.
 - Windows x64: extract the entire archive and start `Launch.exe`. Choose your local music folder on first launch. The app opens an embedded window using the installed Microsoft Edge WebView2 Evergreen Runtime. Close the window to stop managed playback. Use `Kill.exe` if the instance hangs. The bundled launcher is unsigned and has not been tested on a physical Windows machine.
 - Packaged Core data defaults to the operating system's per-user data directory. Set `OPENROOM_DB` for a different location.
 
@@ -45,3 +45,18 @@ A new Windows installation or a registered upgrade creates a per-user Start menu
 Publish official releases to the public navysurya-lab/OpenRoom repository. Push the release commit and its tag, then publish the Windows Setup and Update executable, portable Windows ZIP, Debian package, and source ZIP on that GitHub release. Attach the setup executable and bare Debian package under their generated filenames so OpenRoom can match them by platform and version.
 
 OpenRoom checks the official repository by default. To use another repository, set `repository: owner/OpenRoom` in `config/updates-config.yml`. For a private repository, add a read-only GitHub token with access to that repository's contents, or supply it in `OPENROOM_GITHUB_TOKEN`. If a repository is already configured via the environment, `OPENROOM_GITHUB_REPO` takes precedence. Packaged apps check at startup, download the matching package, and verify its SHA-256 against GitHub before offering installation. On Windows, approve the update and close OpenRoom within 60 seconds. The setup executable updates the copy you opened. On Debian, approve the update with your desktop package manager.
+
+### AppImage and macOS
+
+Build the Linux x86-64 AppImage from the completed Debian package with
+`packaging/build-appimage.sh release/openroom_$(cat VERSION)_amd64.deb "$PWD/release/OpenRoom-$(cat VERSION)-x86_64.AppImage"`.
+Install MPD from your distribution and configure its output first. The AppImage
+uses the system MPD and requires a glibc-based x86-64 distribution compatible
+with the build host. If FUSE is unavailable, launch with `--appimage-extract-and-run`.
+The AppImage opens the web interface in your default browser. Use `--server-only`
+to start the Core without opening the browser.
+
+The macOS workflow builds separate Intel and Apple Silicon app bundles using
+native runners. It smoke-tests the packaged Core before uploading each ZIP.
+The bundles are ad hoc signed and require an existing MPD installation and
+configuration. OpenRoom does not bundle the experimental Windows DSP component.
