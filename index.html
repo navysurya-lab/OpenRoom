@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Download OpenRoom, the open-source desktop music player, for Windows, macOS, or Linux.">
+<title>Download OpenRoom</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1013;--panel:#151a20;--edge:#303841;--ink:#f5f6f8;--muted:#b4bec8;--accent:#8aebcb}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0,#152c2b 0,transparent 38rem),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 3rem));margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.4rem 0}
+header{border-bottom:1px solid var(--edge)}
+.brand{display:flex;align-items:center;gap:.7rem;font-weight:750;text-decoration:none;color:var(--ink)}
+.brand img{width:32px;height:32px;border-radius:8px}
+a{color:var(--accent);text-underline-offset:.22em}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+.hero{padding:clamp(3rem,9vw,7rem) 0 3rem}
+h1,h2,p{margin-top:0}
+h1{font-size:clamp(3rem,8vw,6rem);letter-spacing:-.075em;line-height:.98;margin-bottom:1.5rem}
+.hero p{color:var(--muted);font-size:1.15rem;max-width:35rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+article{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:1.35rem;display:flex;flex-direction:column}
+h2{font-size:1.55rem;letter-spacing:-.035em;margin-bottom:.35rem}
+article p,footer{color:var(--muted);font-size:.9rem}
+article p{min-height:4.3rem}
+.download{display:flex;align-items:center;justify-content:space-between;gap:.5rem;color:var(--ink);background:#101519;border:1px solid var(--edge);border-radius:8px;text-decoration:none;padding:.75rem .85rem;font-weight:650;margin-top:.55rem}
+.download:first-of-type{background:var(--accent);border-color:var(--accent);color:#0c201b}
+.download:hover{border-color:var(--accent);filter:brightness(1.12)}
+.download span{font-size:.85rem;white-space:nowrap}
+footer{border-top:1px solid var(--edge);margin-top:3.5rem}
+@media(max-width:760px){.grid{grid-template-columns:1fr}article p{min-height:0}.wrap{width:calc(100% - 2rem)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<a class="brand" href="./"><img src="./openroom.png" alt="" width="32" height="32">OpenRoom</a>
+<a href="https://github.com/navysurya-lab/OpenRoom">View on GitHub</a>
+</header>
+<main>
+<section class="hero">
+<h1>Download<br>OpenRoom</h1>
+<p>An open-source desktop music player for your local library, TIDAL, and room calibration.</p>
+<a id="version" href="https://github.com/navysurya-lab/OpenRoom/releases/tag/v0.5.6">OpenRoom 0.5.6 release notes</a>
+</section>
+<section class="grid" aria-label="Downloads by platform">
+<article>
+<h2>Windows</h2><p>64-bit Windows. The installer also updates an existing copy.</p>
+<a class="download" data-file="OpenRoom-{version}-Setup-and-Update.exe" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-Setup-and-Update.exe">Installer <span>.exe ↓</span></a>
+<a class="download" data-file="OpenRoom-{version}-windows-x64.zip" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-windows-x64.zip">Portable <span>.zip ↓</span></a>
+</article>
+<article>
+<h2>macOS</h2><p>Unzip and open OpenRoom.app. Requires a configured MPD installation.</p>
+<a class="download" data-file="OpenRoom-{version}-macos-arm64.zip" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-macos-arm64.zip">Apple Silicon <span>.zip ↓</span></a>
+<a class="download" data-file="OpenRoom-{version}-macos-x86_64.zip" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-macos-x86_64.zip">Intel <span>.zip ↓</span></a>
+</article>
+<article>
+<h2>Linux</h2><p>x86-64. The AppImage needs a compatible glibc distribution and system MPD.</p>
+<a class="download" data-file="OpenRoom-{version}-x86_64.AppImage" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-x86_64.AppImage">AppImage <span>↓</span></a>
+<a class="download" data-file="openroom_{version}_amd64.deb" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/openroom_0.5.6_amd64.deb">Debian <span>.deb ↓</span></a>
+</article>
+</section>
+</main>
+<footer>
+<a data-file="OpenRoom-{version}-source.zip" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-source.zip">Source ZIP</a>
+<a href="https://github.com/navysurya-lab/OpenRoom/releases">All releases and checksums</a>
+</footer>
+</div>
+<script type="module">
+const repo = 'navysurya-lab/OpenRoom';
+const release = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {
+  signal: AbortSignal.timeout(5000)
+}).then(response => response.ok ? response.json() : null).catch(() => null);
+const version = /^v(\d+\.\d+\.\d+)$/.exec(release?.tag_name ?? '')?.[1];
+
+if (version) {
+  const notes = document.querySelector('#version');
+  notes.href = 'https://github.com/' + repo + '/releases/tag/v' + version;
+  notes.textContent = 'OpenRoom ' + version + ' release notes';
+  const assets = new Set(release.assets.filter(asset => asset.state === 'uploaded').map(asset => asset.name));
+  for (const link of document.querySelectorAll('[data-file]')) {
+    const file = link.dataset.file.replace('{version}', version);
+    if (assets.has(file)) {
+      link.href = 'https://github.com/' + repo + '/releases/download/v' + version + '/' + file;
+    } else if (version !== '0.5.6') {
+      link.firstChild.textContent = link.firstChild.textContent.trim() + ' (0.5.6) ';
+    }
+  }
+}
+</script>
+</body>
+</html>
+
