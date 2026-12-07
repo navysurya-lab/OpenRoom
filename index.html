@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Download OpenRoom, the open-source desktop music player, for Windows, macOS, or Linux.">
-<title>Download OpenRoom</title>
+<meta name="description" content="Explore OpenRoom, the open-source player for local music, TIDAL, and room calibration.">
+<title>OpenRoom — Music player and room calibration</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1013;--panel:#151a20;--edge:#303841;--ink:#f5f6f8;--muted:#b4bec8;--accent:#8aebcb}
 *{box-sizing:border-box}
@@ -31,39 +31,112 @@ article p{min-height:4.3rem}
 .download span{font-size:.85rem;white-space:nowrap}
 footer{border-top:1px solid var(--edge);margin-top:3.5rem}
 @media(max-width:760px){.grid{grid-template-columns:1fr}article p{min-height:0}.wrap{width:calc(100% - 2rem)}}
+
+nav{display:flex;align-items:center;gap:clamp(.65rem,3vw,1.55rem);flex-wrap:wrap}
+nav a{font-size:.9rem;color:var(--muted);text-decoration:none}
+nav a:hover{color:var(--accent)}
+.hero{display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:clamp(1.5rem,5vw,4.5rem);padding-bottom:clamp(3rem,8vw,6rem)}
+.hero h1{font-size:clamp(3rem,6.2vw,5.25rem);letter-spacing:-.065em}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
+.button{display:inline-flex;padding:.65rem 1rem;background:var(--accent);border-radius:8px;color:#0c201b;text-decoration:none;font-weight:750}
+.button:hover{filter:brightness(1.1)}
+figure{margin:0;min-width:0}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--edge);border-radius:14px;box-shadow:0 16px 42px #0007}
+figcaption{margin-top:.7rem;color:var(--muted);font-size:.85rem}
+section[id]{padding:2.2rem 0;border-top:1px solid var(--edge);scroll-margin-top:1rem}
+section[id]>h2{font-size:clamp(1.8rem,4vw,2.5rem);margin-bottom:1.25rem}
+.features h3,.downloads h3{margin:0 0 .4rem;font-size:1.2rem}
+.features p{min-height:0;margin-bottom:0;font-size:1rem}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:.8rem 1.35rem;margin:0 0 1.2rem}
+dt{font-weight:700}
+dd{margin:0;color:var(--muted)}
+.section-note{color:var(--muted)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero p{max-width:30rem}dl{grid-template-columns:1fr;gap:.3rem}dd{margin-bottom:.8rem}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
 <a class="brand" href="./"><img src="./openroom.png" alt="" width="32" height="32">OpenRoom</a>
-<a href="https://github.com/navysurya-lab/OpenRoom">View on GitHub</a>
+<nav aria-label="Main navigation">
+<a href="#features">Features</a>
+<a href="#setup">Setup</a>
+<a href="#downloads">Downloads</a>
+<a href="https://github.com/navysurya-lab/OpenRoom">GitHub</a>
+</nav>
 </header>
 <main>
 <section class="hero">
-<h1>Download<br>OpenRoom</h1>
-<p>An open-source desktop music player for your local library, TIDAL, and room calibration.</p>
-<a id="version" href="https://github.com/navysurya-lab/OpenRoom/releases/tag/v0.5.6">OpenRoom 0.5.6 release notes</a>
+<div>
+<h1>Your music.<br>Your listening room.</h1>
+<p>Play music from your own library, explore TIDAL, and tune your listening setup with OpenRoom’s calibration tools.</p>
+<div class="actions">
+<a class="button" href="#downloads">Download OpenRoom</a>
+<a href="#features">Explore features</a>
+</div>
+</div>
+<figure>
+<img src="./dsp-studio.webp" width="1030" height="485" alt="Frequency response chart in OpenRoom DSP Studio">
+<figcaption>Previewing the frequency response in DSP Studio.</figcaption>
+</figure>
 </section>
-<section class="grid" aria-label="Downloads by platform">
+<section class="features" id="features" aria-labelledby="features-title">
+<h2 id="features-title">Library, streaming, and calibration</h2>
+<div class="grid">
 <article>
-<h2>Windows</h2><p>64-bit Windows. The installer also updates an existing copy.</p>
+<h3>Play your local library</h3>
+<p>Browse music on your computer or mounted network storage. Set up independent MPD zones with their own queues and outputs.</p>
+</article>
+<article>
+<h3>Explore TIDAL</h3>
+<p>Search the catalog, browse your saved collection, and play in the official TIDAL player. Full tracks require a TIDAL subscription.</p>
+</article>
+<article>
+<h3>Tune your room</h3>
+<p>Import REW measurements, preview EQ and headroom, and export calibration profiles for a separate audio processor.</p>
+</article>
+</div>
+</section>
+<section id="setup" aria-labelledby="setup-title">
+<h2 id="setup-title">Get started</h2>
+<dl>
+<dt>Windows</dt>
+<dd>Run the installer or extract the portable ZIP and open <strong>Launch.exe</strong>. Choose your music folder on first launch. Windows bundles MPD and uses Microsoft Edge WebView2.</dd>
+<dt>macOS</dt>
+<dd>Choose the Apple Silicon or Intel ZIP. Extract it and open <strong>OpenRoom.app</strong>. Set up MPD separately for local playback.</dd>
+<dt>Linux</dt>
+<dd>Install the Debian package or run the AppImage on a compatible x86-64 distro. Configure your system MPD before scanning your library.</dd>
+</dl>
+<div class="actions">
+<a href="https://github.com/navysurya-lab/OpenRoom/blob/main/docs/RELEASES.md">Installation and updates</a>
+<a href="https://github.com/navysurya-lab/OpenRoom#calibration">Calibration guide</a>
+<a href="https://github.com/navysurya-lab/OpenRoom/issues">Report an issue</a>
+</div>
+</section>
+<section class="downloads" id="downloads" aria-labelledby="downloads-title">
+<h2 id="downloads-title">Downloads</h2>
+<p class="section-note"><a id="version" href="https://github.com/navysurya-lab/OpenRoom/releases/tag/v0.5.6">OpenRoom 0.5.6 release notes</a></p>
+<div class="grid">
+<article>
+<h3>Windows</h3><p>64-bit Windows. The installer also updates an existing copy.</p>
 <a class="download" data-file="OpenRoom-{version}-Setup-and-Update.exe" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-Setup-and-Update.exe">Installer <span>.exe ↓</span></a>
 <a class="download" data-file="OpenRoom-{version}-windows-x64.zip" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-windows-x64.zip">Portable <span>.zip ↓</span></a>
 </article>
 <article>
-<h2>macOS</h2><p>Unzip and open OpenRoom.app. Requires a configured MPD installation.</p>
+<h3>macOS</h3><p>Unzip and open OpenRoom.app. Requires a configured MPD installation.</p>
 <a class="download" data-file="OpenRoom-{version}-macos-arm64.zip" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-macos-arm64.zip">Apple Silicon <span>.zip ↓</span></a>
 <a class="download" data-file="OpenRoom-{version}-macos-x86_64.zip" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-macos-x86_64.zip">Intel <span>.zip ↓</span></a>
 </article>
 <article>
-<h2>Linux</h2><p>x86-64. The AppImage needs a compatible glibc distribution and system MPD.</p>
+<h3>Linux</h3><p>x86-64. The AppImage needs a compatible glibc distribution and system MPD.</p>
 <a class="download" data-file="OpenRoom-{version}-x86_64.AppImage" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-x86_64.AppImage">AppImage <span>↓</span></a>
 <a class="download" data-file="openroom_{version}_amd64.deb" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/openroom_0.5.6_amd64.deb">Debian <span>.deb ↓</span></a>
 </article>
+</div>
 </section>
 </main>
 <footer>
+<span>OpenRoom · Apache 2.0</span>
 <a data-file="OpenRoom-{version}-source.zip" href="https://github.com/navysurya-lab/OpenRoom/releases/download/v0.5.6/OpenRoom-0.5.6-source.zip">Source ZIP</a>
 <a href="https://github.com/navysurya-lab/OpenRoom/releases">All releases and checksums</a>
 </footer>
